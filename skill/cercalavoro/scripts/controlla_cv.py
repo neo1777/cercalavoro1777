@@ -62,7 +62,7 @@ def analizza(testo, base=None, parole=(), ammessi=()):
 
 
 def selftest():
-    corpo = ("Anna Esempio anna@example.org +39 333 000 0000\nEsperienza\n" + "lavoro con Python e Docker " * 10 +
+    corpo = ("Anna Esempio anna@example.org 02 0000 0000\nEsperienza\n" + "lavoro con Python e Docker " * 10 +
              "\nFormazione\nDiploma 2001\nCompetenze\nPython, Kubernetes, CI/CD, C#\n\f")
     b, a, t, m = analizza(corpo, corpo, ["python", "CI/CD", "C#", "Go", "Kuber"])
     assert (b, a) == ([], []), (b, a)
