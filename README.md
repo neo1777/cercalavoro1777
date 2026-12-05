@@ -28,7 +28,7 @@ Se non sai in che ambito cercare, parti da [`kit/08_Prompt_intervista.md`](kit/0
 - **Decidi tu.** L'assistente cerca, filtra, scrive e registra; nessun invio parte senza il tuo sì.
 - **Solo fatti veri.** Nelle candidature niente esperienze dedotte o numeri non verificati.
 - **Numeri prima delle opinioni.** Un registro con i canali (portali, mail a freddo, contatti) dice cosa funziona davvero.
-- **Privacy.** I tuoi file restano sul tuo PC: questo progetto non raccoglie niente e non manda niente a chi lo mantiene. Due cose però escono, ed è giusto saperlo: ciò che dai al tuo assistente AI va al servizio che lo fornisce, con le sue regole; e `verifica_link.py` contatta i siti che controlla e, per i domini non noti, chiede da quanto esistono a un servizio pubblico ([dettagli](SECURITY.md#che-cosa-lo-strumento-contatta)). Non copiare nei tuoi testi i link e i risultati di altri (compresi quelli negli esempi).
+- **Privacy.** I tuoi file restano sul tuo PC: questo progetto non raccoglie niente e non manda niente a chi lo mantiene. Alcune cose però escono, ed è giusto saperlo: ciò che dai al tuo assistente AI va al servizio che lo fornisce, con le sue regole; `verifica_link.py` contatta i siti che controlla e, per i domini non noti, chiede da quanto esistono a un servizio pubblico ([dettagli](SECURITY.md#che-cosa-lo-strumento-contatta)); e se usi la skill `cercalavoro`, le mail e i moduli che l'assistente manda dal tuo browser, sempre e solo dopo il tuo sì. Non copiare nei tuoi testi i link e i risultati di altri (compresi quelli negli esempi).
 
 ## Contribuire
 
