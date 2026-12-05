@@ -14,8 +14,15 @@ RISORSE = ("kit/", "strumenti/", "dati/", "guida/guida.md", "esperimenti/", "ski
 
 def main(dest="cercalavoro.zip"):
     os.chdir(RADICE)
-    file = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-                          capture_output=True, text=True, check=True).stdout.splitlines()
+    # Si prendono solo i file che git conosce o non ignora: è questo che tiene fuori STATO.md, tracker e CV.
+    # Senza git (per esempio il repository scaricato come ZIP da GitHub) non si indovina: ci si ferma.
+    try:
+        file = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+                              capture_output=True, text=True, check=True).stdout.splitlines()
+    except (OSError, subprocess.CalledProcessError):
+        sys.exit("impacchetta.py ha bisogno di git e di un clone del repository (git clone "
+                 "https://github.com/neo1777/cercalavoro1777): senza, non sa quali file sono tuoi "
+                 "e quali del kit, e non rischia di mettere nello zip il tuo STATO, il tracker o i CV.")
     vietati = json.load(open(".dati-personali.json", encoding="utf-8"))["file_vietati"]
     voci = []
     for f in sorted(file):
