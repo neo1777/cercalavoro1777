@@ -270,17 +270,21 @@ def scrivi(path, modifica):
     os.makedirs(backup, exist_ok=True)
     base, est = os.path.splitext(nome)
     shutil.copy2(path, os.path.join(backup, "%s_%s%s" % (base, dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f"), est)))
-    copia = os.path.join(tempfile.mkdtemp(prefix="tracker_"), nome)
-    shutil.copy2(path, copia)
-    wb = leggi(copia)
-    esito = modifica(wb)
-    wb.save(copia)
-    if sha(path) != prima:
-        raise Errore("un'altra sessione ha scritto il tracker nel frattempo: rileggi e rifai il lavoro", 3)
-    shutil.copy2(copia, path)
-    if sha(path) != sha(copia):
-        raise Errore("la copia sul disco non coincide: ripristina l'ultimo file in Backup_tracker/", 3)
-    return esito
+    temp = tempfile.mkdtemp(prefix="tracker_")
+    try:  # la copia di lavoro è un tracker con dati personali: non resta in /tmp, comunque vada
+        copia = os.path.join(temp, nome)
+        shutil.copy2(path, copia)
+        wb = leggi(copia)
+        esito = modifica(wb)
+        wb.save(copia)
+        if sha(path) != prima:
+            raise Errore("un'altra sessione ha scritto il tracker nel frattempo: rileggi e rifai il lavoro", 3)
+        shutil.copy2(copia, path)
+        if sha(path) != sha(copia):
+            raise Errore("la copia sul disco non coincide: ripristina l'ultimo file in Backup_tracker/", 3)
+        return esito
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
 
 
 def selftest():
