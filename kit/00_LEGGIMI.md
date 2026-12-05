@@ -7,7 +7,7 @@ Versione del 28/11/2026. Ripulito dai miei dati: dove trovi `<...>` metti i tuoi
 - Abbonamento Claude (basta il piano da 20 €/mese) e l'app **Claude desktop** con la modalità **Cowork**.
 - Una cartella sul PC, per esempio `Documenti\RicercaLavoro`, condivisa con Cowork.
 - Facoltativo ma utile: l'estensione **Claude in Chrome** (per i moduli dei siti aziendali e il caricamento dei CV).
-- I tuoi CV in PDF (meglio 2-3 versioni, una per famiglia di ruoli).
+- I tuoi CV in PDF (meglio 2-3 versioni, una per famiglia di ruoli). Se il CV è in LaTeX, scrivi in STATO sez. 5 dov'è il repository: la skill `cercalavoro` ne fa versioni su misura per annuncio.
 - Due indirizzi email se puoi: uno per candidarti, uno per avvisi e portali.
 
 ## I file del kit

@@ -12,6 +12,7 @@ Nasce dalla ricerca di lavoro di [neo1777](https://github.com/neo1777) (agosto-n
 | [`kit/`](kit/) | I file modello da copiare e adattare: memoria (`STATO`), tracker Excel, prompt delle routine, paragrafo fisso, prompt per farsi intervistare. Circa un'ora per metterli in piedi. |
 | [`strumenti/`](strumenti/) | `verifica_link.py`: controlla un link (annuncio, modulo, sito) prima di aprirlo o condividerlo. Solo Python standard. |
 | [`dati/`](dati/) | `annunci_letti_2026.xlsx`: 587 annunci letti tra luglio e novembre 2026 (azienda, ruolo, modalità e RAL come scritte, fonte, link). Molti saranno chiusi: è un punto di partenza, non una lista aggiornata. |
+| [`skill/`](skill/) | La skill `cercalavoro` per Claude Code: il metodo in forma eseguibile (candidature, mail a freddo, esiti, tracker), con [humanizer](https://github.com/blader/humanizer) sui testi. Nessun invio senza il tuo sì. |
 | [`esperimenti/`](esperimenti/) | Il racconto del bot provato nel gruppo e spento lo stesso giorno: cosa è andato storto e cosa ne è nato. |
 
 ## Come si parte
