@@ -10,3 +10,5 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+# lo zip della skill si crea con skill/impacchetta.py
+cercalavoro.zip

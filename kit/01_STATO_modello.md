@@ -51,6 +51,16 @@
 
 **Paragrafo fisso** (approvato, da inserire parola per parola in ogni testo): vedi `Da_inviare/paragrafo_fisso.md`.
 
+**CV**: i PDF in `CV/`, uno per famiglia di ruoli. Se il CV è scritto in LaTeX (facoltativo):
+
+| voce | valore |
+|---|---|
+| repository del CV di default | <percorso, es. ~/progetti/cv> |
+| file principale | <es. main.tex>; versione inglese, se c'è: <es. main_en.tex> |
+| compilazione | <es. latexmk -pdf -interaction=nonstopmode main.tex> |
+
+Le versioni su misura partono dall'ultimo commit di quel repository e cambiano poco: titolo, profilo, ordine delle competenze e dei punti. Mai fatti nuovi.
+
 ## 6. Diario — un riquadro datato per ogni giornata, il più recente in cima
 > ### <GG/MM/AAAA> — <chi: sessione o routine>
 > - <cosa è successo, cosa è cambiato nel tracker, scadenze>
