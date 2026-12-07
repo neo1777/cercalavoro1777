@@ -1,0 +1,15 @@
+# docker compose up -d --build   (dalla cartella bot/)
+services:
+  flutterwork-bot:
+    build: .
+    container_name: flutterwork-bot
+    restart: unless-stopped
+    env_file: .env                     # BOT_TOKEN, OWNER_ID, GRUPPO_ID, REGIA_ID: mai nel repo
+    environment:
+      REGOLE_FILE: /config/config.json
+    volumes:
+      - ${DATI_HOST:-./dati}:/dati     # archivio SQLite, log, battito
+      - ./config.json:/config/config.json:ro
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]

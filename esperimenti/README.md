@@ -8,6 +8,6 @@ Il gruppo l'ha contestato (la privacy, il consenso non chiesto, messaggi verbosi
 
 Da lì è nata la richiesta di uno strumento da usare quando si vuole, col proprio assistente: questo repository, e [`strumenti/verifica_link.py`](../strumenti/verifica_link.py), che fa il controllo dei link che faceva il bot.
 
-Il codice del bot non è qui: non serve a nessuno, e il gruppo non l'ha voluto.
+Il codice di quel bot non è qui. Dal 7 dicembre 2026 nel gruppo c'è un bot nuovo, fatto diversamente: la moderazione è uno script senza AI, e la sessione di Claude risponde solo con le fonti e, nelle prime settimane, solo col mio sì. Questa volta il gruppo l'ha saputo prima. Codice e privacy sono in [`bot/`](../bot/).
 
 La lezione: chi entra in uno spazio di altri chiede prima, spiega cosa legge e parla poco.

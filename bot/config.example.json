@@ -1,0 +1,46 @@
+{
+  "_nota": "Copia in config.json e adatta. Qui non ci sono segreti: token e id stanno in .env.",
+  "controllo": {
+    "parole_bot": ["bot", "botto", "assistente"],
+    "parole_stop": ["zitto", "zitta", "fermati", "fermo", "stop", "basta", "taci", "silenzio", "spegniti", "pausa"],
+    "parole_ripresa": ["riprendi", "ripartì", "riparti", "torna", "riattivati", "attivati"],
+    "ore_silenzio": 24
+  },
+  "regia": {
+    "approvazione_iniziale": true,
+    "registro_azioni": true
+  },
+  "moderazione": {
+    "captcha": {"attivo": true, "minuti": 5},
+    "cas": true,
+    "caccia_bot_aggiunti": true,
+    "blocca_via_bot": true,
+    "flood": {"messaggi": 6, "secondi": 10, "minuti_silenzio": 10},
+    "nuovi": {"giorni": 3, "blocca_media": true},
+    "schemi_spam": [
+      "\\b(guadagn\\w*|guadagno) .{0,40}(al giorno|a settimana|da casa)\\b",
+      "\\b(crypto|bitcoin|forex|trading|airdrop|usdt)\\b.{0,60}\\b(guadagn\\w*|profitt\\w*|investi\\w*|rendiment\\w*)\\b",
+      "\\b(scrivimi|contattami|mandami un messaggio) (in privato|in dm|in pv)\\b",
+      "\\b(lavoro|offerta) .{0,30}\\b(like|recensioni|mettere mi piace)\\b",
+      "\\b(onlyfans|escort|casino online|scommesse)\\b"
+    ]
+  },
+  "richieste": {
+    "max_ora": 3,
+    "max_giorno": 8,
+    "soglia_uguale": 0.6
+  },
+  "link": {
+    "domini_annunci": [
+      "linkedin.com", "lnkd.in", "indeed.com", "infojobs.it", "glassdoor.com", "glassdoor.it",
+      "fullremote.it", "reteinformaticalavoro.it", "jobs.datapizza.tech", "techcompenso.com",
+      "welcometothejungle.com", "wellfound.com", "workable.com", "lever.co", "greenhouse.io",
+      "teamtailor.com", "recruitee.com", "personio.de", "personio.com", "smartrecruiters.com",
+      "inrecruiting.com", "factorial.it", "jooble.org", "remoteok.com", "weworkremotely.com"
+    ],
+    "percorsi_annunci": ["/jobs/", "/job/", "/careers", "/lavora-con-noi", "/offerta", "/posizioni", "/candidatura"]
+  },
+  "optout": {
+    "attivo": false
+  }
+}

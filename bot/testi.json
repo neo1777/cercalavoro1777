@@ -1,0 +1,68 @@
+{
+  "benvenuto": [
+    "Ciao {nome}, benvenuto in flutterWork: qui ci si aiuta a trovare lavoro.",
+    "",
+    "Io sono {bot}, il bot del gruppo. Due cose da sapere:",
+    "• modero (spam, bot e account sospetti). Nei primi 3 giorni non si possono mandare link, inoltri o file: è contro gli spammer, non contro di te;",
+    "• leggo e archivio i messaggi. Una sessione di Claude (un'AI) li rilegge qualche volta al giorno e, quando può aggiungere qualcosa di utile, risponde con le fonti. Lo gestisce neo1777, che ha l'ultima parola.",
+    "",
+    "Per chiedermi qualcosa: scrivi «bot, …», menzionami o rispondi a un mio messaggio (rispondo entro qualche ora).",
+    "Regole: /regole · Come funziono e privacy: /privacy · Comandi: /comandi"
+  ],
+  "regole": [
+    "Regole di flutterWork",
+    "1. Si parla di ricerca lavoro: annunci, strumenti, colloqui, numeri veri, dubbi.",
+    "2. Annunci con una riga: modalità, contratto, perché può interessare.",
+    "3. Fatti prima delle opinioni: se dici un numero o una notizia, metti la fonte.",
+    "4. Battute sì, ma qualcuno qui è in difficoltà vera: rispetto.",
+    "5. Niente spam, corsi a pagamento, raccolte di dati, inviti ad altri gruppi senza chiedere.",
+    "6. Il bot e la sessione AI sbagliano: correggeteli con una fonte, rispondono ai fatti.",
+    "7. Le decisioni sul gruppo le prende neo1777."
+  ],
+  "info": [
+    "Sono {bot}: modero il gruppo e faccio da ponte con una sessione di Claude gestita da neo1777.",
+    "Codice e funzionamento sono pubblici: https://github.com/neo1777/cercalavoro1777/tree/main/bot"
+  ],
+  "privacy": [
+    "Cosa succede ai messaggi del gruppo",
+    "• Il bot (uno script, senza AI) legge tutti i messaggi per moderare e li archivia sul computer di neo1777.",
+    "• Qualche volta al giorno una sessione di Claude (Anthropic) legge il riepilogo dei messaggi nuovi per rispondere alle domande, verificare notizie e raccogliere gli annunci in un foglio condiviso.",
+    "• Gli annunci postati finiscono in un foglio Google del gruppo; le informazioni sulla partita IVA in un secondo foglio, solo se le date voi.",
+    "• Per far cancellare i tuoi messaggi dall'archivio scrivi a neo1777.",
+    "• In arrivo: un comando per chiedere che i tuoi messaggi non passino all'AI (il bot li leggerà solo per moderare)."
+  ],
+  "comandi": [
+    "Comandi: /regole · /privacy · /info · /segnala (in risposta a un messaggio sospetto)",
+    "Domande al bot: «bot, …», menzione o risposta a un suo messaggio. Massimo 3 all'ora a testa."
+  ],
+  "risorse": [
+    "Risorse: guida e kit per cercare lavoro con un assistente AI → https://github.com/neo1777/cercalavoro1777"
+  ],
+  "captcha": "{nome}, premi il pulsante entro {minuti} minuti per confermare che sei una persona. Fino ad allora non puoi scrivere.",
+  "captcha_pulsante": "✅ Sono una persona",
+  "captcha_ok": "Grazie, puoi scrivere.",
+  "captcha_non_tuo": "Questo pulsante non è per te.",
+  "nuovo_limitato": "{nome}, nei primi {giorni} giorni niente link, inoltri o file: il messaggio è stato tolto. Riprova più avanti o chiedi a neo1777.",
+  "avviso": "{nome}, il messaggio è stato tolto perché somiglia a spam. Al prossimo il bot ti silenzia per un giorno.",
+  "troppe_richieste": "{nome}, hai già diverse domande in coda: rispondo a quelle prima.",
+  "gia_risposto": "Ne abbiamo già parlato qui: {link}",
+  "gruppo_silenzio": "Ok, mi fermo: niente risposte fino al {fino}. La moderazione resta attiva.",
+  "gruppo_ripresa": "Riprendo.",
+  "regia_silenzio": "⏸ Silenzio fino al {fino}: nessuna risposta pubblicata. La moderazione continua.",
+  "regia_ripresa": "▶️ Risposte di nuovo attive.",
+  "regia_ripresa_automatica": "▶️ Fine del silenzio di 24 ore: risposte di nuovo attive.",
+  "id_chat": "Id di questa chat: {id}",
+  "chi_sono": "Il tuo id Telegram è {id}. Mettilo in OWNER_ID nel file .env e riavvia il bot.",
+  "optout_si": "{nome}, fatto: i tuoi messaggi non passeranno più alla sessione AI (il bot li legge solo per moderare). Da ora non puoi mandare link. Per tornare indietro: /leggimi",
+  "optout_no": "{nome}, fatto: i tuoi messaggi tornano nel riepilogo per la sessione AI.",
+  "aiuto_regia": [
+    "Comandi di regia (solo neo):",
+    "/digest — messaggi nuovi dall'ultimo riepilogo (/digest 700 per rileggere dal #700)",
+    "/rispondi 712 + a capo + testo — bozza in risposta al messaggio 712",
+    "/scrivi + a capo + testo — bozza come messaggio nuovo",
+    "/chiudi 712 [msg risposta] — chiude una richiesta",
+    "/stato · /approvazione on|off · /stop · /riprendi · /ricarica",
+    "/banna id · /sbanna id · /fidato id",
+    "Stop anche in prosa: una frase con «bot» e «zitto/fermati/stop/basta…»."
+  ]
+}
