@@ -6,8 +6,8 @@ Su ChatGPT scrivi: «Crea un'attività che ogni lunedì e giovedì mattina…» 
 
 Aggiorna l'attività con questi criteri, che sostituiscono quelli di prima:
 
-1. SOLO <modalità, es. full remote in Italia>. Escludi in presenza, ibrido e «smart working parziale».
-2. SOLO <contratto, es. tempo indeterminato da dipendente>. Escludi partita IVA, freelance, determinato, somministrazione, Co.Co.Co.
+1. Solo <modalità, es. full remote in Italia>. È escluso ogni annuncio che chiede di essere in sede, anche saltuariamente: in presenza, ibrido, «smart working parziale» e ogni altra formula con giorni in ufficio.
+2. Solo <contratto, es. tempo indeterminato da dipendente>. Ogni altro contratto è escluso, comunque l'annuncio lo chiami: partita IVA, freelance, determinato, somministrazione, Co.Co.Co., e anche stage, apprendistato, collaborazione occasionale.
 3. RAL minima <RAL_MINIMA> €. Va bene anche se non è indicata; escludi solo se il massimo scritto è sotto.
 4. Lingua: <es. escludi annunci in inglese o che chiedono inglese parlato fluente>.
 5. Titolo di studio: <es. escludi gli annunci con laurea obbligatoria>.

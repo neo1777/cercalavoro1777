@@ -9,7 +9,7 @@
 | vincolo | dettaglio |
 |---|---|
 | Modalità | <es. solo full remote; oppure in sede solo se raggiungibile a piedi> |
-| Retribuzione | soglia unica **<RAL_MINIMA> €** lordi annui. Fasce a cavallo → «Chiarire prima» con la domanda «si arriva ad almeno <RAL_MINIMA>?». **Una cifra sotto soglia non si scrive mai, in nessun canale.** |
+| Retribuzione | soglia unica **<RAL_MINIMA> €** lordi annui. Fasce a cavallo → «Chiarire prima» con la domanda «si arriva ad almeno <RAL_MINIMA>?». **Una cifra sotto soglia non si scrive mai, in nessun canale e in nessuna forma, neanche come domanda o forchetta: una cifra scritta diventa la base da cui parte la trattativa.** |
 | Contratto | <es. solo tempo indeterminato; no determinato, no somministrazione, no Co.Co.Co.; P.IVA solo se …> |
 | Lingua | <es. inglese tecnico in lettura sì; ruoli che richiedono inglese parlato fluente si scartano> |
 | Eccezioni | <es. trasferte occasionali spesate ok se RAL ≥ …; in sede tutti i giorni solo se ≥ …> |

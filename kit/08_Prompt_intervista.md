@@ -8,6 +8,8 @@ Voglio cercare lavoro ma non so in che ambito. Fammi un'intervista, una domanda 
 
 Alla fine proponimi 3 ruoli realistici. Per ognuno: perché sì, cosa mi manca, dove cercare gli annunci e come scrivere la prima candidatura.
 
+Se una mia risposta non basta per proporre un ruolo, chiedimi di più invece di supporre. Per ogni ruolo dimmi quali mie risposte lo rendono realistico, e se un mio vincolo lo rende difficile dillo, anche se non è quello che spero di sentire.
+
 ---
 
 Poi dagli la guida e i file di questa cartella e chiedigli di adattarli ai ruoli scelti.
