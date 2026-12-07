@@ -1,0 +1,164 @@
+# -*- coding: utf-8 -*-
+"""Regole pure, senza rete né Telegram: si provano con i test in tests/."""
+import re
+import time
+import unicodedata
+import urllib.parse
+from collections import defaultdict, deque
+
+# ---------------- link ----------------
+URL_RE = re.compile(r"(?i)\b((?:https?://|www\.)[^\s<>\"']+|(?:t\.me|telegram\.me)/[^\s<>\"']+)")
+
+
+def estrai_link(testo, entita=None, pulsanti=None):
+    out = []
+    b = (testo or "").encode("utf-16-le")
+    for e in entita or []:
+        if e.get("type") == "url":
+            out.append(b[e["offset"] * 2:(e["offset"] + e["length"]) * 2].decode("utf-16-le"))
+        elif e.get("type") == "text_link":
+            out.append(e["url"])
+    for x in URL_RE.findall(testo or ""):
+        if x not in out:
+            out.append(x)
+    for riga in pulsanti or []:
+        for bt in riga:
+            if bt.get("url"):
+                out.append(bt["url"])
+    return [o.rstrip(").,;!?»") for o in out]
+
+
+def host_di(url):
+    u = url if re.match(r"(?i)https?://", url) else "https://" + url
+    return (urllib.parse.urlsplit(u).hostname or "").lower().strip(".")
+
+
+def dominio_registrabile(host):
+    parti = host.lower().strip(".").split(".")
+    if len(parti) >= 3 and parti[-2] in ("co", "com", "org", "net", "gov", "ac", "edu"):
+        return ".".join(parti[-3:])
+    return ".".join(parti[-2:])
+
+
+def in_elenco(host, elenco):
+    host = (host or "").lower().strip(".")
+    return any(host == d or host.endswith("." + d) for d in elenco)
+
+
+def sembra_annuncio(url, domini_annunci, parole_percorso):
+    """Vero se il link porta a un annuncio di lavoro (portale noto o percorso tipo /jobs/, /careers/)."""
+    host = host_di(url)
+    if in_elenco(host, domini_annunci):
+        return True
+    percorso = urllib.parse.urlsplit(url if "://" in url else "https://" + url).path.lower()
+    return any(p in percorso for p in parole_percorso)
+
+
+# ---------------- testo ----------------
+def normalizza(testo):
+    t = unicodedata.normalize("NFKD", (testo or "").lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9 ]+", " ", t)
+
+
+def parole(testo):
+    return set(w for w in normalizza(testo).split() if len(w) > 2)
+
+
+def frase_di_stop(testo, parole_bot, parole_stop):
+    """Una frase di stop contiene una parola che indica il bot E una parola di stop, in qualunque ordine."""
+    p = set(normalizza(testo).split())
+    return bool(p & set(parole_bot)) and bool(p & set(parole_stop))
+
+
+def frase_di_ripresa(testo, parole_bot, parole_ripresa):
+    p = set(normalizza(testo).split())
+    return bool(p & set(parole_bot)) and bool(p & set(parole_ripresa))
+
+
+def somiglianza(a, b):
+    """Jaccard sulle parole: 1 = stesse parole."""
+    pa, pb = parole(a), parole(b)
+    if not pa or not pb:
+        return 0.0
+    return len(pa & pb) / len(pa | pb)
+
+
+def corrisponde_spam(testo, schemi):
+    t = normalizza(testo)
+    for s in schemi:
+        if re.search(s, t):
+            return s
+    return None
+
+
+# ---------------- flood ----------------
+class ContaFlood:
+    def __init__(self):
+        self._t = defaultdict(deque)
+
+    def registra(self, uid, quanti, secondi, adesso=None):
+        """Registra un messaggio; vero se l'utente ha superato `quanti` messaggi in `secondi`."""
+        adesso = adesso or time.time()
+        d = self._t[uid]
+        d.append(adesso)
+        while d and adesso - d[0] > secondi:
+            d.popleft()
+        return len(d) > quanti
+
+
+# ---------------- regia ----------------
+def leggi_comando_regia(testo):
+    """Comandi della sessione o di neo nella chat di regia.
+
+    /rispondi 712            (riga nuova) testo  -> bozza in risposta al messaggio 712
+    /scrivi                  (riga nuova) testo  -> bozza come messaggio nuovo
+    Restituisce (comando, argomento, corpo) oppure None.
+    """
+    if not testo or not testo.startswith("/"):
+        return None
+    prima, _, corpo = testo.partition("\n")
+    parti = prima.split(maxsplit=1)
+    comando = parti[0].lower().split("@")[0]
+    argomento = parti[1].strip() if len(parti) > 1 else ""
+    return comando, argomento, corpo.strip()
+
+
+def a_pezzi(righe, massimo=3800):
+    """Divide le righe del riepilogo in messaggi sotto il limite di Telegram."""
+    pezzi, cur = [], ""
+    for r in righe:
+        if len(r) > massimo:
+            r = r[:massimo - 1] + "…"
+        if len(cur) + len(r) + 1 > massimo:
+            pezzi.append(cur)
+            cur = ""
+        cur += r + "\n"
+    if cur:
+        pezzi.append(cur)
+    return pezzi
+
+
+def riga_digest(m, nascondi=False):
+    quando = time.strftime("%d/%m %H:%M", time.localtime(m["quando"]))
+    rif = " ↩%s" % m["risponde_a"] if m["risponde_a"] else ""
+    extra = []
+    if m["tipo"] and m["tipo"] != "testo":
+        extra.append(m["tipo"])
+    if m["inoltrato"]:
+        extra.append("inoltrato")
+    if m["modificato"]:
+        extra.append("modificato")
+    if m["cancellato_dal_bot"]:
+        extra.append("cancellato dal bot")
+    ex = " [%s]" % ", ".join(extra) if extra else ""
+    testo = "(non leggibile: l'utente ha scelto di non essere letto)" if nascondi else (m["testo"] or "").replace("\n", " / ")
+    return "#%s %s %s%s%s: %s" % (m["msg_id"], quando, m["nome"], rif, ex, testo)
+
+
+def link_messaggio(chat_id, msg_id):
+    """Link pubblico a un messaggio di un supergruppo: t.me/c/<id senza -100>/<msg>."""
+    s = str(chat_id)
+    if s.startswith("-100"):
+        return "https://t.me/c/%s/%s" % (s[4:], msg_id)
+    return None

@@ -1,0 +1,262 @@
+# -*- coding: utf-8 -*-
+"""Test senza rete: un finto Telegram registra le chiamate. Si lanciano con
+python -m unittest discover -s tests   (dalla cartella bot/)"""
+import os
+import sys
+import tempfile
+import time
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from flutterwork_bot import logica  # noqa: E402
+from flutterwork_bot.bot import Bot  # noqa: E402
+from flutterwork_bot.db import Archivio  # noqa: E402
+
+NEO, GRUPPO, REGIA, BOT_ID = 111, -1001234567890, -1009999, 999
+
+
+class FintoTelegram:
+    def __init__(self):
+        self.me = {"id": BOT_ID, "username": "flutterWorkAssistenteBot", "is_bot": True}
+        self.chiamate = []
+        self.n = 5000
+
+    def _ok(self, metodo, **par):
+        self.chiamate.append((metodo, par))
+        self.n += 1
+        return {"message_id": self.n}
+
+    def chiama(self, metodo, **par):
+        return self._ok(metodo, **par)
+
+    def invia(self, chat_id, testo, **kw):
+        return self._ok("sendMessage", chat_id=chat_id, text=testo, **kw)
+
+    def cancella(self, chat_id, message_id):
+        self._ok("deleteMessage", chat_id=chat_id, message_id=message_id)
+        return True
+
+    def limita(self, chat_id, user_id, permessi, fino_a=None):
+        return self._ok("restrictChatMember", chat_id=chat_id, user_id=user_id)
+
+    def banna(self, chat_id, user_id, fino_a=None, revoca_messaggi=False):
+        return self._ok("banChatMember", chat_id=chat_id, user_id=user_id)
+
+    def sbanna(self, chat_id, user_id):
+        return self._ok("unbanChatMember", chat_id=chat_id, user_id=user_id)
+
+    def rispondi_pulsante(self, *a, **k):
+        self._ok("answerCallbackQuery")
+
+    def metodi(self):
+        return [c[0] for c in self.chiamate]
+
+    def testi(self, chat=None):
+        return [p.get("text", "") for m, p in self.chiamate if m == "sendMessage" and (chat is None or p.get("chat_id") == chat)]
+
+
+class FintaConfig:
+    def __init__(self, cartella):
+        import json
+        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.token = "x"
+        self.owner_id, self.gruppo_id, self.regia_id = NEO, GRUPPO, REGIA
+        self.cartella_dati = cartella
+        self.regole = json.load(open(os.path.join(base, "config.example.json"), encoding="utf-8"))
+        self.testi = json.load(open(os.path.join(base, "testi.json"), encoding="utf-8"))
+
+    def r(self, *chiavi, predefinito=None):
+        x = self.regole
+        for k in chiavi:
+            if not isinstance(x, dict) or k not in x:
+                return predefinito
+            x = x[k]
+        return x
+
+    def ricarica(self):
+        pass
+
+
+def msg(mid, uid, testo, chat=GRUPPO, **extra):
+    m = {"message_id": mid, "date": int(time.time()), "chat": {"id": chat, "type": "supergroup"},
+         "from": {"id": uid, "username": "u%d" % uid, "first_name": "U"}, "text": testo}
+    m.update(extra)
+    return {"update_id": mid, "message": m}
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.tg = FintoTelegram()
+        self.bot = Bot(cfg=FintaConfig(self.dir), tg=self.tg, db=Archivio(self.dir))
+        self.bot.in_lista_cas = lambda uid: False
+        # utente già nel gruppo da tempo
+        self.bot.db.aggiorna_utente(222, "@u222", "u222", entrato=int(time.time()) - 30 * 86400)
+
+
+class TestLogica(unittest.TestCase):
+    def test_stop_in_ordine_sparso(self):
+        pb, ps = ["bot"], ["zitto", "fermati", "stop"]
+        self.assertTrue(logica.frase_di_stop("bot zitto", pb, ps))
+        self.assertTrue(logica.frase_di_stop("Fermati, bot!", pb, ps))
+        self.assertTrue(logica.frase_di_stop("adesso il BOT si ferma: stop", pb, ps))
+        self.assertFalse(logica.frase_di_stop("zitto tu", pb, ps))
+        self.assertFalse(logica.frase_di_stop("il bot ha ragione", pb, ps))
+
+    def test_link_e_annunci(self):
+        l = logica.estrai_link("vedi https://www.linkedin.com/jobs/view/123/ e www.acme.it/lavora-con-noi.")
+        self.assertEqual(l, ["https://www.linkedin.com/jobs/view/123/", "www.acme.it/lavora-con-noi"])
+        self.assertTrue(logica.sembra_annuncio(l[0], ["linkedin.com"], []))
+        self.assertTrue(logica.sembra_annuncio(l[1], [], ["/lavora-con-noi"]))
+        self.assertFalse(logica.sembra_annuncio("https://github.com/x", ["linkedin.com"], ["/jobs/"]))
+
+    def test_somiglianza(self):
+        a = "conviene la certificazione AWS per fare DevOps?"
+        b = "Conviene fare la certificazione aws per devops"
+        self.assertGreaterEqual(logica.somiglianza(a, b), 0.6)
+        self.assertLess(logica.somiglianza(a, "come apro la partita iva forfettaria"), 0.2)
+
+    def test_flood(self):
+        f = logica.ContaFlood()
+        t = 1000.0
+        risultati = [f.registra(1, 6, 10, t + i) for i in range(7)]
+        self.assertEqual(risultati, [False] * 6 + [True])
+        self.assertFalse(f.registra(1, 6, 10, t + 100))
+
+    def test_pezzi(self):
+        pezzi = logica.a_pezzi(["x" * 1000] * 9, massimo=3800)
+        self.assertTrue(all(len(p) <= 3800 for p in pezzi))
+        self.assertEqual(sum(p.count("x") for p in pezzi), 9000)
+
+    def test_comando_regia(self):
+        self.assertEqual(logica.leggi_comando_regia("/rispondi 712\nciao\nriga"), ("/rispondi", "712", "ciao\nriga"))
+        self.assertIsNone(logica.leggi_comando_regia("ciao"))
+
+    def test_link_messaggio(self):
+        self.assertEqual(logica.link_messaggio(GRUPPO, 5), "https://t.me/c/1234567890/5")
+
+
+class TestModerazione(Base):
+    def test_spam_cancellato_e_scala(self):
+        self.bot.gestisci(msg(1, 222, "Guadagna 500 euro al giorno da casa, scrivimi in privato"))
+        self.assertIn("deleteMessage", self.tg.metodi())
+        self.bot.gestisci(msg(2, 222, "guadagni facili al giorno da casa"))
+        self.assertIn("restrictChatMember", self.tg.metodi())
+        self.bot.gestisci(msg(3, 222, "guadagnare 100 a settimana da casa"))
+        self.assertTrue(any("Proposta di ban" in t for t in self.tg.testi(REGIA)))
+
+    def test_nuovo_arrivato_senza_link(self):
+        self.bot.db.aggiorna_utente(333, "@u333", "u333", entrato=int(time.time()))
+        self.bot.gestisci(msg(10, 333, "guardate https://sito-strano.xyz"))
+        self.assertIn("deleteMessage", self.tg.metodi())
+
+    def test_flood(self):
+        for i in range(7):
+            self.bot.gestisci(msg(20 + i, 222, "msg %d" % i))
+        self.assertIn("restrictChatMember", self.tg.metodi())
+
+    def test_bot_aggiunto_da_altri_cacciato(self):
+        up = msg(30, 222, "", new_chat_members=[{"id": 777, "is_bot": True, "username": "spam_bot"}])
+        self.bot.gestisci(up)
+        self.assertIn("banChatMember", self.tg.metodi())
+
+    def test_captcha(self):
+        up = msg(40, 444, "", new_chat_members=[{"id": 444, "is_bot": False, "first_name": "Nuovo"}])
+        self.bot.gestisci(up)
+        self.assertIn("444", self.bot.db.get("captcha"))
+        # scrive prima del pulsante: cancellato
+        self.bot.gestisci(msg(41, 444, "ciao"))
+        self.assertEqual(self.tg.metodi().count("deleteMessage"), 1)
+        # preme il pulsante giusto
+        self.bot.gestisci({"update_id": 42, "callback_query": {"id": "c", "from": {"id": 444}, "data": "cap:444"}})
+        self.assertNotIn("444", self.bot.db.get("captcha"))
+        self.assertTrue(any("benvenuto" in t.lower() for t in self.tg.testi(GRUPPO)))
+
+    def test_captcha_scaduto(self):
+        self.bot.db.set("captcha", {"555": {"msg": 1, "scade": int(time.time()) - 1, "nome": "x"}})
+        self.bot.compiti_periodici()
+        self.assertIn("banChatMember", self.tg.metodi())
+        self.assertEqual(self.bot.db.get("captcha"), {})
+
+    def test_privato_ignorato(self):
+        self.bot.gestisci({"update_id": 50, "message": {"message_id": 50, "chat": {"id": 222, "type": "private"},
+                                                        "from": {"id": 222}, "text": "ciao bot"}})
+        self.assertEqual(self.tg.chiamate, [])
+
+    def test_chat_estranea_abbandonata(self):
+        self.bot.gestisci(msg(60, 222, "ciao", chat=-100555))
+        self.assertIn("leaveChat", self.tg.metodi())
+
+
+class TestControlloESessione(Base):
+    def test_stop_di_neo_solo_risposte(self):
+        self.bot.gestisci(msg(70, NEO, "bot zitto"))
+        self.assertTrue(self.bot.in_silenzio())
+        # la moderazione continua
+        self.bot.gestisci(msg(71, 222, "guadagna 100 al giorno da casa"))
+        self.assertIn("deleteMessage", self.tg.metodi())
+        # una bozza non esce
+        self.bot.gestisci(msg(72, NEO, "/scrivi\nciao a tutti", chat=REGIA))
+        self.assertFalse(any(p.get("chat_id") == GRUPPO and p.get("text") == "ciao a tutti"
+                             for m, p in self.tg.chiamate if m == "sendMessage"))
+
+    def test_stop_solo_da_neo(self):
+        self.bot.gestisci(msg(80, 222, "bot zitto"))
+        self.assertFalse(self.bot.in_silenzio())
+
+    def test_ripresa(self):
+        self.bot.gestisci(msg(90, NEO, "fermati bot"))
+        self.bot.gestisci(msg(91, NEO, "bot riprendi"))
+        self.assertFalse(self.bot.in_silenzio())
+
+    def test_silenzio_scade_da_solo(self):
+        self.bot.db.set("silenzio_fino", int(time.time()) - 1)
+        self.bot.compiti_periodici()
+        self.assertFalse(self.bot.in_silenzio())
+
+    def test_richiesta_e_bozza_approvata(self):
+        self.bot.gestisci(msg(100, 222, "bot, conviene la certificazione AWS per fare DevOps?"))
+        self.assertEqual(len(self.bot.db.richieste_aperte()), 1)
+        self.bot.gestisci(msg(101, NEO, "/digest", chat=REGIA))
+        self.assertTrue(any("RICHIESTE AL BOT" in t for t in self.tg.testi(REGIA)))
+        self.bot.gestisci(msg(102, NEO, "/rispondi 100\nAssociate: 150 $ (fonte AWS).", chat=REGIA))
+        self.assertTrue(any(t.startswith("Bozza b1") for t in self.tg.testi(REGIA)))
+        self.bot.gestisci({"update_id": 103, "callback_query": {"id": "c", "from": {"id": NEO}, "data": "pub:1"}})
+        self.assertIn("Associate: 150 $ (fonte AWS).", self.tg.testi(GRUPPO))
+        self.assertEqual(len(self.bot.db.richieste_aperte()), 0)
+        # stessa domanda: rimando alla risposta già data
+        self.bot.gestisci(msg(104, 222, "bot conviene fare la certificazione aws per devops"))
+        self.assertTrue(any("già parlato" in t for t in self.tg.testi(GRUPPO)))
+
+    def test_pulsante_bozza_solo_neo(self):
+        self.bot.gestisci(msg(110, NEO, "/scrivi\ntesto", chat=REGIA))
+        self.bot.gestisci({"update_id": 111, "callback_query": {"id": "c", "from": {"id": 222}, "data": "pub:1"}})
+        self.assertNotIn("testo", self.tg.testi(GRUPPO))
+
+    def test_regia_ignora_altri(self):
+        self.bot.gestisci(msg(120, 222, "/scrivi\nhack", chat=REGIA))
+        self.assertEqual(self.bot.db.bozze_in_attesa(), [])
+
+    def test_limite_richieste(self):
+        for i in range(4):
+            self.bot.gestisci(msg(130 + i, 222, "bot domanda numero %d diversa %s" % (i, "x" * i)))
+        self.assertEqual(len(self.bot.db.richieste_aperte()), 3)
+
+    def test_annunci_raccolti(self):
+        self.bot.gestisci(msg(140, 222, "https://www.linkedin.com/jobs/view/4493423645/"))
+        self.assertEqual(len([l for l in self.bot.db.link_dopo(0) if l["annuncio"]]), 1)
+
+    def test_optout_fase2(self):
+        self.bot.cfg.regole["optout"]["attivo"] = True
+        self.bot.gestisci(msg(150, 222, "/nonleggermi"))
+        self.bot.gestisci(msg(151, 222, "un mio pensiero privato"))
+        self.bot.gestisci(msg(152, NEO, "/digest 149", chat=REGIA))
+        riepilogo = "\n".join(self.tg.testi(REGIA))
+        self.assertNotIn("pensiero privato", riepilogo)
+        self.bot.gestisci(msg(153, 222, "https://www.linkedin.com/jobs/view/1/"))
+        self.assertIn("deleteMessage", self.tg.metodi())
+
+
+if __name__ == "__main__":
+    unittest.main()
