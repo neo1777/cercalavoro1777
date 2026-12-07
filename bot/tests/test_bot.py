@@ -244,7 +244,7 @@ class TestControlloESessione(Base):
         self.assertEqual(len(self.bot.db.richieste_aperte()), 3)
 
     def test_annunci_raccolti(self):
-        self.bot.gestisci(msg(140, 222, "https://www.linkedin.com/jobs/view/4493423645/"))
+        self.bot.gestisci(msg(140, 222, "https://www.linkedin.com/jobs/view/1234567890/"))
         self.assertEqual(len([l for l in self.bot.db.link_dopo(0) if l["annuncio"]]), 1)
 
     def test_optout_fase2(self):
