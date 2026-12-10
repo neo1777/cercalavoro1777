@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Regole pure, senza rete né Telegram: si provano con i test in tests/."""
+import datetime
 import re
 import time
 import unicodedata
@@ -65,15 +66,28 @@ def parole(testo):
     return set(w for w in normalizza(testo).split() if len(w) > 2)
 
 
-def frase_di_stop(testo, parole_bot, parole_stop):
-    """Una frase di stop contiene una parola che indica il bot E una parola di stop, in qualunque ordine."""
-    p = set(normalizza(testo).split())
-    return bool(p & set(parole_bot)) and bool(p & set(parole_stop))
+def prossimo_giro(orari, ora):
+    """Il prossimo orario di giro della sessione dopo «ora» (datetime locale).
+
+    orari: lista di "HH:MM" (config: giri.orari). Restituisce un datetime o None."""
+    candidati = []
+    for giorni in (0, 1):
+        giorno = (ora + datetime.timedelta(days=giorni)).date()
+        for o in orari or []:
+            try:
+                h, m = (int(x) for x in o.split(":"))
+            except ValueError:
+                continue
+            quando = datetime.datetime.combine(giorno, datetime.time(h, m))
+            if quando > ora:
+                candidati.append(quando)
+    return min(candidati) if candidati else None
 
 
-def frase_di_ripresa(testo, parole_bot, parole_ripresa):
-    p = set(normalizza(testo).split())
-    return bool(p & set(parole_bot)) and bool(p & set(parole_ripresa))
+def quando_leggibile(giro, ora):
+    """«oggi alle 14:45» oppure «domani alle 11:45»."""
+    giorno = "oggi" if giro.date() == ora.date() else "domani"
+    return "%s alle %s" % (giorno, giro.strftime("%H:%M"))
 
 
 def somiglianza(a, b):
@@ -162,3 +176,38 @@ def link_messaggio(chat_id, msg_id):
     if s.startswith("-100"):
         return "https://t.me/c/%s/%s" % (s[4:], msg_id)
     return None
+
+
+# ---------------- avviso settimanale del foglio annunci ----------------
+GIORNI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
+
+
+def righe_foglio(tsv):
+    """Righe del TSV esportato da Google Sheets come dizionari (intestazione = chiavi)."""
+    linee = [l for l in (tsv or "").replace("\r", "").split("\n") if l.strip()]
+    if not linee:
+        return []
+    testa = [c.strip() for c in linee[0].split("\t")]
+    return [dict(zip(testa, l.split("\t"))) for l in linee[1:]]
+
+
+def chiave_annuncio(r):
+    """Un annuncio è lo stesso se coincidono link, azienda e ruolo (lo stesso link può valere per più ruoli)."""
+    return "|".join(normalizza(r.get(k, "")) for k in ("Link", "Azienda", "Ruolo"))
+
+
+def avviso_dovuto(ora, giorno, orario, ultimo):
+    """True se è il momento dell'avviso settimanale: dal giorno e dall'orario fissati in poi,
+    una volta per settimana. ora: datetime locale; giorno: "lun".."dom"; orario: "HH:MM";
+    ultimo: data ISO (AAAA-MM-GG) dell'ultimo avviso, o None."""
+    try:
+        g = GIORNI.index(giorno)
+        h, m = (int(x) for x in orario.split(":"))
+    except (ValueError, AttributeError):
+        return False
+    inizio = (ora - datetime.timedelta(days=(ora.weekday() - g) % 7)).replace(hour=h, minute=m, second=0, microsecond=0)
+    if inizio > ora:
+        inizio -= datetime.timedelta(days=7)
+    if ora - inizio > datetime.timedelta(days=1):
+        return False  # fuori dalla finestra di un giorno: si aspetta la prossima settimana
+    return ultimo is None or ultimo < inizio.date().isoformat()

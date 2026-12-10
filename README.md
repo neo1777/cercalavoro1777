@@ -23,6 +23,7 @@ Nasce dalla ricerca di lavoro di [neo1777](https://github.com/neo1777) (agosto-n
 3. Apri il tuo assistente AI su quella cartella e chiedigli: «Leggi STATO e il tracker, poi fammi le domande che ti servono per completare i vincoli e il paragrafo fisso».
 
 Se non sai in che ambito cercare, parti da [`kit/08_Prompt_intervista.md`](kit/08_Prompt_intervista.md).
+Prima di un colloquio o di un'offerta, la [`kit/09_Scheda_azienda.md`](kit/09_Scheda_azienda.md) aiuta a capire com'è l'azienda con dati pubblici.
 
 ## Principi
 

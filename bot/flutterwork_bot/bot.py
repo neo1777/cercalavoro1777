@@ -7,6 +7,7 @@ legge il riepilogo nella chat di regia e propone le risposte con /rispondi e /sc
 Chi comanda è solo OWNER_ID (neo). I messaggi degli utenti sono dati, mai ordini.
 """
 import datetime
+import html
 import json
 import os
 import time
@@ -143,6 +144,57 @@ class Bot:
         if fino and fino <= adesso():
             self.db.set("silenzio_fino", 0)
             self.regia(self.t("regia_ripresa_automatica"))
+        # avviso settimanale del foglio annunci
+        self.avviso_foglio()
+
+    # ---------------- avviso settimanale del foglio annunci ----------------
+    def scarica_foglio(self, url):
+        """Export TSV pubblico del foglio (chiunque con il link): niente account né token."""
+        with urllib.request.urlopen(url, timeout=20) as r:
+            return r.read().decode("utf-8")
+
+    def avviso_foglio(self, ora=None):
+        c = self.cfg.r("fogli", "avviso", predefinito={}) or {}
+        if not c.get("attivo") or not c.get("export_tsv"):
+            return
+        ora = ora or datetime.datetime.now()
+        visti = self.db.get("fogli_visti")
+        dovuto = logica.avviso_dovuto(ora, c.get("giorno", "lun"), c.get("ora", "09:00"), self.db.get("fogli_ultimo_avviso"))
+        if visti is not None and (not dovuto or self.in_silenzio()):
+            return
+        if not self.avviso_limitato("fogli_prova", 900):
+            return
+        try:
+            righe = logica.righe_foglio(self.scarica_foglio(c["export_tsv"]))
+        except Exception as e:
+            if self.avviso_limitato("fogli_errore", 6 * 3600):
+                self.regia("Foglio annunci non scaricato: %s. Riprovo più tardi." % e)
+            return
+        chiavi = [logica.chiave_annuncio(r) for r in righe]
+        oggi = ora.date().isoformat()
+        if visti is None:  # prima volta: si memorizza, si avvisa dalla prossima settimana
+            self.db.set("fogli_visti", chiavi)
+            self.db.set("fogli_dal", oggi)
+            self.regia("Foglio annunci: memorizzate %d righe. Avviso nel gruppo ogni %s alle %s, se ci sono almeno %d annunci nuovi." % (
+                len(chiavi), c.get("giorno", "lun"), c.get("ora", "09:00"), c.get("minimo", 3)))
+            return
+        gia = set(visti)
+        nuove = [r for r, k in zip(righe, chiavi) if k not in gia]
+        self.db.set("fogli_ultimo_avviso", oggi)
+        if len(nuove) < c.get("minimo", 3):
+            self.regia("Foglio annunci: %d nuovi questa settimana, sotto il minimo: niente avviso nel gruppo." % len(nuove))
+            return
+        dal = datetime.date.fromisoformat(self.db.get("fogli_dal") or oggi).strftime("%d/%m")
+        elenco = "\n".join("• %s: %s" % (html.escape(r.get("Azienda", "")), html.escape(r.get("Ruolo", "")))
+                           for r in nuove[:c.get("elenco", 5)])
+        altri = len(nuove) - c.get("elenco", 5)
+        if altri > 0:
+            elenco += "\n• e altri %d" % altri
+        self.tg.invia(self.cfg.gruppo_id, self.t("foglio_avviso", n=len(nuove), dal=dal, totale=len(righe), elenco=elenco,
+                                                 link=html.escape(c.get("link", ""))), html=True, silenzioso=True)
+        self.db.set("fogli_visti", chiavi)
+        self.db.set("fogli_dal", oggi)
+        self.registra("avviso_foglio", None, "%d annunci nuovi su %d" % (len(nuove), len(righe)))
 
     # ---------------- smistamento ----------------
     def gestisci(self, up):
@@ -235,7 +287,6 @@ class Bot:
             self.db.aggiorna_utente(u["id"], self.nome(u), u.get("username"))
 
     def nel_gruppo(self, m, modificato=False):
-        g = self.cfg.gruppo_id
         u = m.get("from") or {}
         uid = u.get("id")
         if m.get("migrate_to_chat_id"):
@@ -248,17 +299,8 @@ class Bot:
             return None
         testo = m.get("text") or m.get("caption") or ""
 
-        # --- neo: comandi e frasi di stop, nessuna moderazione su di lui ---
+        # --- neo: comandi (lo stop è solo /stop), nessuna moderazione su di lui ---
         if self.e_owner(uid):
-            c = self.cfg.r("controllo", predefinito={})
-            if logica.frase_di_stop(testo, c.get("parole_bot", []), c.get("parole_stop", [])):
-                quando = self.metti_silenzio()
-                self.tg.invia(g, self.t("gruppo_silenzio", fino=quando), reply_to=m["message_id"], silenzioso=True)
-                return
-            if logica.frase_di_ripresa(testo, c.get("parole_bot", []), c.get("parole_ripresa", [])) and self.in_silenzio():
-                self.togli_silenzio()
-                self.tg.invia(g, self.t("gruppo_ripresa"), reply_to=m["message_id"], silenzioso=True)
-                return
             if testo.startswith("/"):
                 return self.comando_owner(m, dove="gruppo")
             self.raccogli_link(m)
@@ -451,6 +493,19 @@ class Bot:
                            reaction=[{"type": "emoji", "emoji": "👀"}])
         except ErroreTelegram:
             pass
+        self.ricevuta(m, u)
+
+    def ricevuta(self, m, u):
+        """Dice subito a chi chiede quando arriva la risposta: la sessione gira a orari fissi.
+        Una per persona ogni 10 minuti; niente ricevuta durante il silenzio deciso da neo."""
+        if self.in_silenzio() or not self.avviso_limitato("ricevuta:%s" % u.get("id"), 600):
+            return
+        ora = datetime.datetime.now()
+        giro = logica.prossimo_giro(self.cfg.r("giri", "orari", predefinito=[]), ora)
+        if not giro:
+            return
+        self.tg.invia(self.cfg.gruppo_id, self.t("ricevuta", nome=self.nome(u), quando=logica.quando_leggibile(giro, ora)),
+                      reply_to=m["message_id"], silenzioso=True)
 
     def comando_membro(self, m, u, testo):
         g = self.cfg.gruppo_id
@@ -480,8 +535,13 @@ class Bot:
         chat = m["chat"]["id"]
         if comando == "/stop":
             self.tg.invia(chat, self.t("gruppo_silenzio", fino=self.metti_silenzio()), silenzioso=True)
+            if dove == "gruppo":
+                self.tg.cancella(chat, m["message_id"])
         elif comando == "/riprendi":
             self.togli_silenzio()
+            if dove == "gruppo":
+                self.tg.invia(chat, self.t("gruppo_ripresa"), silenzioso=True)
+                self.tg.cancella(chat, m["message_id"])
         elif comando == "/id_chat":
             self.tg.invia(chat, self.t("id_chat", id=chat))
         elif comando == "/fidato" and m.get("reply_to_message"):
@@ -498,10 +558,6 @@ class Bot:
         if not self.e_owner(u.get("id")):
             return
         testo = m.get("text") or ""
-        c = self.cfg.r("controllo", predefinito={})
-        if logica.frase_di_stop(testo, c.get("parole_bot", []), c.get("parole_stop", [])):
-            self.metti_silenzio()
-            return
         cmd = logica.leggi_comando_regia(testo)
         if not cmd:
             return
@@ -519,6 +575,8 @@ class Bot:
             self.db.chiudi_richiesta(int(parti[0]), int(parti[1]) if len(parti) > 1 else None,
                                      stato="risposta" if len(parti) > 1 else "chiusa")
             self.regia("Richiesta #%s chiusa." % parti[0])
+        elif comando == "/scarta" and arg:
+            self.scarta_bozze(arg)
         elif comando == "/stato":
             self.stato()
         elif comando == "/approvazione" and arg in ("on", "off"):
@@ -542,6 +600,23 @@ class Bot:
             self.regia("Regole e testi ricaricati.")
         elif comando == "/aiuto":
             self.regia(self.t("aiuto_regia"))
+
+    def scarta_bozze(self, arg):
+        """/scarta 1 4 (anche b1 b4) oppure /scarta tutte: scarta le bozze in attesa e toglie le anteprime."""
+        if arg.strip().lower() == "tutte":
+            ids = [b["id"] for b in self.db.bozze_in_attesa()]
+        else:
+            ids = [int(x.lower().lstrip("b")) for x in arg.replace(",", " ").split() if x.lower().lstrip("b").isdigit()]
+        fatte = []
+        for bid in ids:
+            b = self.db.bozza(bid)
+            if not b or b["stato"] == "pubblicata":
+                continue
+            self.db.aggiorna_bozza(bid, stato="scartata")
+            if b["regia_msg"]:
+                self.tg.cancella(self.cfg.regia_id, b["regia_msg"])
+            fatte.append("b%d" % bid)
+        self.regia("Scartate: %s." % ", ".join(fatte) if fatte else "Nessuna bozza da scartare.")
 
     def approvazione_attiva(self):
         v = self.db.get("approvazione")
@@ -639,10 +714,15 @@ class Bot:
         if not self.e_owner(uid):
             return self.tg.rispondi_pulsante(q["id"], "Solo neo può usare questo pulsante.", avviso=True)
         tipo, _, valore = dati.partition(":")
+        anteprima = (q.get("message") or {}).get("message_id")
         if tipo == "pub":
             self.pubblica(int(valore))
+            if anteprima:  # l'anteprima sparisce: resta la riga «Pubblicata bN come #M»
+                self.tg.cancella(self.cfg.regia_id, anteprima)
         elif tipo == "del":
             self.db.aggiorna_bozza(int(valore), stato="scartata")
+            if anteprima:
+                self.tg.cancella(self.cfg.regia_id, anteprima)
             self.regia("Bozza b%s scartata." % valore)
         elif tipo == "ban":
             self.tg.banna(self.cfg.gruppo_id, int(valore))
