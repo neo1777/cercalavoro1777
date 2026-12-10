@@ -20,6 +20,8 @@ Versione del 28/11/2026. Ripulito dai miei dati: dove trovi `<...>` metti i tuoi
 | `05_Routine_verifica_esiti.md` | Prompt del controllo risposte mar e ven. |
 | `06_Prompt_ChatGPT_gratuito.md` | Attività programmata gratuita su ChatGPT, come secondo paio d'occhi. |
 | `07_Paragrafo_fisso_e_testi.md` | Come scrivere il paragrafo con le prove e i testi su misura. |
+| `08_Prompt_intervista.md` | Il prompt per farsi intervistare quando non sai in che ambito cercare. |
+| `09_Scheda_azienda.md` | Valutare un'azienda con dati pubblici: stipendi, benefit veri, recensioni, notizie e cause, con un punteggio che chiunque può rifare. |
 
 ## Messa in opera in un'ora
 1. **15 min — STATO.md.** Scrivi i vincoli (sezione 1) in modo netto: RAL minima, contratto, modalità, lingua. Poi gli account (sezione 2), le prove da citare (sezione 5).

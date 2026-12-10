@@ -27,11 +27,12 @@ gruppo flutterWork ──► bot (script, sempre acceso) ──► archivio SQLi
 - **Spam.** I testi che corrispondono agli schemi di `config.json` (guadagni facili, crypto, «scrivimi in privato», ecc.) vengono tolti. La scala è: avviso → silenzio di 24 ore → proposta di ban a neo, che conferma con un pulsante.
 - **Archivio e link.** Il bot archivia tutti i messaggi e riconosce i link agli annunci di lavoro.
 - **Domande al bot.** Raccoglie le domande che gli vengono fatte: «bot, …», una menzione o una risposta a un suo messaggio. Massimo 3 all'ora e 8 al giorno a persona. Se la stessa domanda ha già avuto risposta, rimanda a quella.
+- **Ricevuta.** A ogni domanda mette 👀 e risponde subito con l'orario del prossimo giro della sessione («Ricevuta… oggi alle 14:45»), così chi chiede sa quando arriva la risposta. Una ricevuta per persona ogni 10 minuti, nessuna durante lo stop. Gli orari stanno in `config.json` (`giri.orari`) e **vanno tenuti uguali a quelli delle routine pianificate**: se cambiano le routine, si cambiano anche lì.
 - **Chat esterne.** Non risponde in privato a nessuno tranne neo, ed esce da qualunque gruppo che non sia il suo.
 
 ## Cosa fa la sessione Claude (con AI)
 
-Non c'è nessuna API a pagamento. È una sessione di Claude con un abbonamento personale, che gira a orari fissi e usa il browser.
+Non c'è nessuna API a pagamento. È una sessione di Claude con un abbonamento personale, che gira a orari fissi (oggi 11:45, 14:45 e 23:15) e usa il browser. Gli orari sono fissi perché l'abbonamento ha una quota settimanale da dividere con altri lavori.
 
 1. Nella chat di regia scrive `/digest` e legge il riepilogo dei messaggi nuovi.
 2. Decide dove può aggiungere valore: una domanda rimasta senza risposta, un'informazione sbagliata, una diceria su un'azienda, un dubbio a cui un dato o un prompt possono rispondere. Se non serve intervenire, non interviene.
@@ -45,7 +46,9 @@ Non c'è nessuna API a pagamento. È una sessione di Claude con un abbonamento p
 
 Comanda solo **neo1777**: il suo id è in `OWNER_ID`, e i messaggi degli altri sono dati, mai ordini.
 
-**Stop.** Una frase di neo che contiene «bot» e una parola come zitto, fermati, stop, basta o silenzio, in qualunque ordine, ferma le risposte per 24 ore. Basta scriverla nel gruppo o in regia. La moderazione resta attiva. Per ripartire prima c'è il pulsante «Ripristina» in regia, oppure «bot riprendi».
+**Stop.** Il comando `/stop` di neo, nel gruppo o in regia, ferma le risposte per 24 ore; la moderazione resta attiva. Lo stesso comando scritto da chiunque altro non fa niente. Per ripartire prima: `/riprendi` o il pulsante «Ripristina» in regia.
+
+Prima bastava una frase con «bot» e una parola come «stop» o «zitto». È stata tolta: scattava anche dentro discorsi normali («il bot si è fermato, come stop…»), e una volta ha tenuto il bot zitto per un giorno senza volerlo.
 
 ## Privacy
 
@@ -60,12 +63,16 @@ Comanda solo **neo1777**: il suo id è in `OWNER_ID`, e i messaggi degli altri s
 | --- | --- | --- |
 | gruppo | `/regole` `/privacy` `/info` `/comandi` | testi fissi |
 | gruppo | `/segnala` (in risposta) | manda il messaggio a neo e cancella il comando |
+| gruppo (neo) | `/stop`, `/riprendi` | ferma o fa ripartire le risposte; il comando viene cancellato |
 | regia (neo) | `/digest`, `/digest 700` | riepilogo dei messaggi nuovi, oppure da un id |
 | regia (neo) | `/rispondi 712` + a capo + testo | bozza in risposta al messaggio 712 |
 | regia (neo) | `/scrivi` + a capo + testo | bozza come messaggio nuovo |
 | regia (neo) | `/chiudi 712 [id risposta]` | chiude una richiesta |
-| regia (neo) | `/stato`, `/approvazione on\|off`, `/stop`, `/riprendi`, `/ricarica` | controllo |
+| regia (neo) | `/scarta 1 4`, `/scarta tutte` | scarta bozze e toglie le anteprime |
+| regia (neo) | `/stato`, `/approvazione on\|off`, `/stop`, `/riprendi`, `/ricarica`, `/aiuto` | controllo |
 | regia (neo) | `/banna id`, `/sbanna id`, `/fidato id` | moderazione manuale |
+
+I pulsanti «Pubblica» e «Scarta» sotto le bozze tolgono anche l'anteprima, così in regia restano solo le righe di esito.
 
 Le bozze si scrivono in HTML di Telegram. Le fonti si mettono come `<a href="https://…">fonte</a>`, così il link resta corto da leggere ma chiaro su dove porta.
 

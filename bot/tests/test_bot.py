@@ -96,13 +96,15 @@ class Base(unittest.TestCase):
 
 
 class TestLogica(unittest.TestCase):
-    def test_stop_in_ordine_sparso(self):
-        pb, ps = ["bot"], ["zitto", "fermati", "stop"]
-        self.assertTrue(logica.frase_di_stop("bot zitto", pb, ps))
-        self.assertTrue(logica.frase_di_stop("Fermati, bot!", pb, ps))
-        self.assertTrue(logica.frase_di_stop("adesso il BOT si ferma: stop", pb, ps))
-        self.assertFalse(logica.frase_di_stop("zitto tu", pb, ps))
-        self.assertFalse(logica.frase_di_stop("il bot ha ragione", pb, ps))
+    def test_prossimo_giro(self):
+        import datetime as dt
+        orari = ["11:45", "14:45", "23:15"]
+        ora = dt.datetime(2026, 12, 10, 12, 0)
+        self.assertEqual(logica.prossimo_giro(orari, ora), dt.datetime(2026, 12, 10, 14, 45))
+        self.assertEqual(logica.quando_leggibile(logica.prossimo_giro(orari, ora), ora), "oggi alle 14:45")
+        tardi = dt.datetime(2026, 12, 10, 23, 30)
+        self.assertEqual(logica.quando_leggibile(logica.prossimo_giro(orari, tardi), tardi), "domani alle 11:45")
+        self.assertIsNone(logica.prossimo_giro([], ora))
 
     def test_link_e_annunci(self):
         l = logica.estrai_link("vedi https://www.linkedin.com/jobs/view/123/ e www.acme.it/lavora-con-noi.")
@@ -191,8 +193,9 @@ class TestModerazione(Base):
 
 class TestControlloESessione(Base):
     def test_stop_di_neo_solo_risposte(self):
-        self.bot.gestisci(msg(70, NEO, "bot zitto"))
+        self.bot.gestisci(msg(70, NEO, "/stop"))
         self.assertTrue(self.bot.in_silenzio())
+        self.assertIn(("deleteMessage", 70), [(m, p.get("message_id")) for m, p in self.tg.chiamate])
         # la moderazione continua
         self.bot.gestisci(msg(71, 222, "guadagna 100 al giorno da casa"))
         self.assertIn("deleteMessage", self.tg.metodi())
@@ -201,13 +204,21 @@ class TestControlloESessione(Base):
         self.assertFalse(any(p.get("chat_id") == GRUPPO and p.get("text") == "ciao a tutti"
                              for m, p in self.tg.chiamate if m == "sendMessage"))
 
+    def test_frasi_non_fermano_piu(self):
+        # prima «bot» + «stop» in una frase fermava le risposte: ora solo il comando
+        self.bot.gestisci(msg(73, NEO, "il bot si è fermato, come stop clicco ripristino"))
+        self.bot.gestisci(msg(74, NEO, "bot zitto", chat=REGIA))
+        self.assertFalse(self.bot.in_silenzio())
+
     def test_stop_solo_da_neo(self):
-        self.bot.gestisci(msg(80, 222, "bot zitto"))
+        self.bot.gestisci(msg(80, 222, "/stop"))
+        self.bot.gestisci(msg(81, 222, "/stop", chat=REGIA))
         self.assertFalse(self.bot.in_silenzio())
 
     def test_ripresa(self):
-        self.bot.gestisci(msg(90, NEO, "fermati bot"))
-        self.bot.gestisci(msg(91, NEO, "bot riprendi"))
+        self.bot.gestisci(msg(90, NEO, "/stop", chat=REGIA))
+        self.assertTrue(self.bot.in_silenzio())
+        self.bot.gestisci(msg(91, NEO, "/riprendi"))
         self.assertFalse(self.bot.in_silenzio())
 
     def test_silenzio_scade_da_solo(self):
@@ -229,10 +240,37 @@ class TestControlloESessione(Base):
         self.bot.gestisci(msg(104, 222, "bot conviene fare la certificazione aws per devops"))
         self.assertTrue(any("già parlato" in t for t in self.tg.testi(GRUPPO)))
 
+    def test_ricevuta_con_orario(self):
+        self.bot.gestisci(msg(160, 222, "bot, quanto costa la certificazione AWS?"))
+        ricevute = [t for t in self.tg.testi(GRUPPO) if t.startswith("Ricevuta")]
+        self.assertEqual(len(ricevute), 1)
+        self.assertTrue(" alle " in ricevute[0])
+        # una seconda domanda subito dopo: niente seconda ricevuta
+        self.bot.gestisci(msg(161, 222, "bot, e la Professional quanto costa invece?"))
+        self.assertEqual(len([t for t in self.tg.testi(GRUPPO) if t.startswith("Ricevuta")]), 1)
+
+    def test_niente_ricevuta_in_silenzio(self):
+        self.bot.gestisci(msg(170, NEO, "/stop", chat=REGIA))
+        self.bot.gestisci(msg(171, 222, "bot, una domanda sui contratti"))
+        self.assertFalse(any(t.startswith("Ricevuta") for t in self.tg.testi(GRUPPO)))
+        self.assertEqual(len(self.bot.db.richieste_aperte()), 1)
+
     def test_pulsante_bozza_solo_neo(self):
         self.bot.gestisci(msg(110, NEO, "/scrivi\ntesto", chat=REGIA))
         self.bot.gestisci({"update_id": 111, "callback_query": {"id": "c", "from": {"id": 222}, "data": "pub:1"}})
         self.assertNotIn("testo", self.tg.testi(GRUPPO))
+
+    def test_pulsante_toglie_anteprima_e_scarta(self):
+        self.bot.gestisci(msg(130, NEO, "/scrivi\nuno", chat=REGIA))
+        self.bot.gestisci({"update_id": 131, "callback_query": {"id": "c", "from": {"id": NEO}, "data": "del:1",
+                                                               "message": {"message_id": 999}}})
+        self.assertIn(("deleteMessage", 999), [(m, p.get("message_id")) for m, p in self.tg.chiamate])
+        self.bot.gestisci(msg(132, NEO, "/scrivi\ndue", chat=REGIA))
+        self.bot.gestisci(msg(133, NEO, "/scrivi\ntre", chat=REGIA))
+        self.bot.gestisci(msg(134, NEO, "/scarta b2", chat=REGIA))
+        self.assertEqual([b["id"] for b in self.bot.db.bozze_in_attesa()], [3])
+        self.bot.gestisci(msg(135, NEO, "/scarta tutte", chat=REGIA))
+        self.assertEqual(self.bot.db.bozze_in_attesa(), [])
 
     def test_regia_ignora_altri(self):
         self.bot.gestisci(msg(120, 222, "/scrivi\nhack", chat=REGIA))

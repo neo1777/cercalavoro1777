@@ -145,6 +145,7 @@ Ho preparato un pacchetto di file modello, ripulito dai miei dati: si mette in p
 | `06_Prompt_ChatGPT_gratuito.md` | La correzione dei criteri per l'attività programmata di ChatGPT. |
 | `07_Paragrafo_fisso_e_testi.md` | Il paragrafo con le prove, la struttura di una candidatura, il sollecito. |
 | `08_Prompt_intervista.md` | Il prompt per farsi intervistare quando non sai in che ambito cercare. |
+| `09_Scheda_azienda.md` | Valutare un'azienda con dati pubblici (stipendi, benefit veri, recensioni, cause) e un punteggio con formula dichiarata. |
 
 **Come adattarlo.** Apri una sessione Cowork sulla cartella e scrivi: «Leggi STATO.md e il tracker, poi fammi le domande che ti servono per completare i vincoli e il paragrafo fisso». Rispondi con calma: la qualità di tutto il resto dipende da quella mezz'ora.
 

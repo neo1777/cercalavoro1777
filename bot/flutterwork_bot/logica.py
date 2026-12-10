@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Regole pure, senza rete né Telegram: si provano con i test in tests/."""
+import datetime
 import re
 import time
 import unicodedata
@@ -65,15 +66,28 @@ def parole(testo):
     return set(w for w in normalizza(testo).split() if len(w) > 2)
 
 
-def frase_di_stop(testo, parole_bot, parole_stop):
-    """Una frase di stop contiene una parola che indica il bot E una parola di stop, in qualunque ordine."""
-    p = set(normalizza(testo).split())
-    return bool(p & set(parole_bot)) and bool(p & set(parole_stop))
+def prossimo_giro(orari, ora):
+    """Il prossimo orario di giro della sessione dopo «ora» (datetime locale).
+
+    orari: lista di "HH:MM" (config: giri.orari). Restituisce un datetime o None."""
+    candidati = []
+    for giorni in (0, 1):
+        giorno = (ora + datetime.timedelta(days=giorni)).date()
+        for o in orari or []:
+            try:
+                h, m = (int(x) for x in o.split(":"))
+            except ValueError:
+                continue
+            quando = datetime.datetime.combine(giorno, datetime.time(h, m))
+            if quando > ora:
+                candidati.append(quando)
+    return min(candidati) if candidati else None
 
 
-def frase_di_ripresa(testo, parole_bot, parole_ripresa):
-    p = set(normalizza(testo).split())
-    return bool(p & set(parole_bot)) and bool(p & set(parole_ripresa))
+def quando_leggibile(giro, ora):
+    """«oggi alle 14:45» oppure «domani alle 11:45»."""
+    giorno = "oggi" if giro.date() == ora.date() else "domani"
+    return "%s alle %s" % (giorno, giro.strftime("%H:%M"))
 
 
 def somiglianza(a, b):
