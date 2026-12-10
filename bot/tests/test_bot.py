@@ -296,5 +296,71 @@ class TestControlloESessione(Base):
         self.assertIn("deleteMessage", self.tg.metodi())
 
 
+class TestAvvisoFoglio(Base):
+    TESTA = "Data\tPostato da\tAzienda\tRuolo\tModalità\tRAL\tContratto\tLink\tStato\tNote\tVerificato il"
+
+    def tsv(self, n):
+        return "\n".join([self.TESTA] + ["01/12/2026\tricerca\tAzienda%d\tRuolo %d\tRemote\t\t\thttps://x/%d\tvisto aperto\t\t" % (i, i, i)
+                                         for i in range(n)])
+
+    def setUp(self):
+        super().setUp()
+        self.bot.cfg.regole["fogli"]["avviso"]["attivo"] = True
+        self.righe = 10
+        self.bot.scarica_foglio = lambda url: self.tsv(self.righe)
+
+    def giro(self, quando):
+        self.bot.ultimo_avviso.clear()  # niente attese tra un tentativo e l'altro nel test
+        self.bot.avviso_foglio(ora=quando)
+
+    def test_logica_settimana(self):
+        import datetime as dt
+        from flutterwork_bot import logica
+        lun = dt.datetime(2026, 12, 14, 9, 30)
+        self.assertTrue(logica.avviso_dovuto(lun, "lun", "09:00", None))
+        self.assertFalse(logica.avviso_dovuto(lun, "lun", "09:00", "2026-12-14"))
+        self.assertFalse(logica.avviso_dovuto(dt.datetime(2026, 12, 14, 8, 0), "lun", "09:00", "2026-12-07"))
+        self.assertTrue(logica.avviso_dovuto(dt.datetime(2026, 12, 15, 8, 0), "lun", "09:00", "2026-12-07"))
+        self.assertFalse(logica.avviso_dovuto(dt.datetime(2026, 12, 17, 9, 0), "lun", "09:00", "2026-12-07"))
+
+    def test_prima_volta_memorizza_poi_avvisa(self):
+        import datetime as dt
+        self.giro(dt.datetime(2026, 12, 10, 18, 0))          # attivazione: memorizza, niente nel gruppo
+        self.assertFalse(any("Foglio annunci" in t for t in self.tg.testi(GRUPPO)))
+        self.righe = 14
+        self.giro(dt.datetime(2026, 12, 13, 9, 30))          # domenica: non è il momento
+        self.assertFalse(any("Foglio annunci" in t for t in self.tg.testi(GRUPPO)))
+        self.giro(dt.datetime(2026, 12, 14, 9, 5))           # lunedì: 4 nuovi
+        avvisi = [t for t in self.tg.testi(GRUPPO) if t.startswith("Foglio annunci")]
+        self.assertEqual(len(avvisi), 1)
+        self.assertIn("4 annunci nuovi dal 10/12, 14 in tutto", avvisi[0])
+        self.assertIn("Azienda13: Ruolo 13", avvisi[0])
+        self.giro(dt.datetime(2026, 12, 14, 12, 0))          # stessa settimana: niente secondo avviso
+        self.assertEqual(len([t for t in self.tg.testi(GRUPPO) if t.startswith("Foglio annunci")]), 1)
+
+    def test_sotto_il_minimo_si_accumula(self):
+        import datetime as dt
+        self.giro(dt.datetime(2026, 12, 10, 18, 0))
+        self.righe = 12                                       # 2 nuovi: sotto il minimo di 3
+        self.giro(dt.datetime(2026, 12, 14, 9, 5))
+        self.assertFalse(any(t.startswith("Foglio annunci") for t in self.tg.testi(GRUPPO)))
+        self.righe = 13                                       # la settimana dopo sono 3 in tutto
+        self.giro(dt.datetime(2026, 12, 21, 9, 5))
+        self.assertTrue(any("3 annunci nuovi dal 10/12" in t for t in self.tg.testi(GRUPPO)))
+
+    def test_niente_avviso_in_silenzio_e_spento(self):
+        import datetime as dt
+        self.giro(dt.datetime(2026, 12, 10, 18, 0))
+        self.righe = 20
+        self.bot.gestisci(msg(180, NEO, "/stop", chat=REGIA))
+        self.bot.db.set("silenzio_fino", int(time.time()) + 3600)
+        self.giro(dt.datetime(2026, 12, 14, 9, 5))
+        self.assertFalse(any(t.startswith("Foglio annunci") for t in self.tg.testi(GRUPPO)))
+        self.bot.db.set("silenzio_fino", 0)
+        self.bot.cfg.regole["fogli"]["avviso"]["attivo"] = False
+        self.giro(dt.datetime(2026, 12, 14, 10, 0))
+        self.assertFalse(any(t.startswith("Foglio annunci") for t in self.tg.testi(GRUPPO)))
+
+
 if __name__ == "__main__":
     unittest.main()

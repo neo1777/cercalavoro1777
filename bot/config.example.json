@@ -8,6 +8,12 @@
     "_nota": "Orari dei giri della sessione Claude: devono coincidere con le routine pianificate. Se li cambi, cambia anche le routine.",
     "orari": ["11:45", "14:45", "23:15"]
   },
+  "fogli": {
+    "_nota": "Avviso settimanale nel gruppo con gli annunci nuovi del foglio pubblico. Il bot scarica l'export TSV (chiunque con il link): niente account. La prima volta memorizza le righe e non avvisa.",
+    "avviso": {"attivo": false, "giorno": "lun", "ora": "09:00", "minimo": 3, "elenco": 5,
+      "export_tsv": "https://docs.google.com/spreadsheets/d/13NoTLV9Q4f_sBdMgPlt2Q696PRB_l3mgjLRLcj92_-o/export?format=tsv&gid=0",
+      "link": "https://docs.google.com/spreadsheets/d/13NoTLV9Q4f_sBdMgPlt2Q696PRB_l3mgjLRLcj92_-o/edit"}
+  },
   "regia": {
     "approvazione_iniziale": true,
     "registro_azioni": true

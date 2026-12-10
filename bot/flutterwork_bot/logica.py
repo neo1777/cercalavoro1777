@@ -176,3 +176,38 @@ def link_messaggio(chat_id, msg_id):
     if s.startswith("-100"):
         return "https://t.me/c/%s/%s" % (s[4:], msg_id)
     return None
+
+
+# ---------------- avviso settimanale del foglio annunci ----------------
+GIORNI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
+
+
+def righe_foglio(tsv):
+    """Righe del TSV esportato da Google Sheets come dizionari (intestazione = chiavi)."""
+    linee = [l for l in (tsv or "").replace("\r", "").split("\n") if l.strip()]
+    if not linee:
+        return []
+    testa = [c.strip() for c in linee[0].split("\t")]
+    return [dict(zip(testa, l.split("\t"))) for l in linee[1:]]
+
+
+def chiave_annuncio(r):
+    """Un annuncio è lo stesso se coincidono link, azienda e ruolo (lo stesso link può valere per più ruoli)."""
+    return "|".join(normalizza(r.get(k, "")) for k in ("Link", "Azienda", "Ruolo"))
+
+
+def avviso_dovuto(ora, giorno, orario, ultimo):
+    """True se è il momento dell'avviso settimanale: dal giorno e dall'orario fissati in poi,
+    una volta per settimana. ora: datetime locale; giorno: "lun".."dom"; orario: "HH:MM";
+    ultimo: data ISO (AAAA-MM-GG) dell'ultimo avviso, o None."""
+    try:
+        g = GIORNI.index(giorno)
+        h, m = (int(x) for x in orario.split(":"))
+    except (ValueError, AttributeError):
+        return False
+    inizio = (ora - datetime.timedelta(days=(ora.weekday() - g) % 7)).replace(hour=h, minute=m, second=0, microsecond=0)
+    if inizio > ora:
+        inizio -= datetime.timedelta(days=7)
+    if ora - inizio > datetime.timedelta(days=1):
+        return False  # fuori dalla finestra di un giorno: si aspetta la prossima settimana
+    return ultimo is None or ultimo < inizio.date().isoformat()

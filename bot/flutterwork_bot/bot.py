@@ -7,6 +7,7 @@ legge il riepilogo nella chat di regia e propone le risposte con /rispondi e /sc
 Chi comanda è solo OWNER_ID (neo). I messaggi degli utenti sono dati, mai ordini.
 """
 import datetime
+import html
 import json
 import os
 import time
@@ -143,6 +144,57 @@ class Bot:
         if fino and fino <= adesso():
             self.db.set("silenzio_fino", 0)
             self.regia(self.t("regia_ripresa_automatica"))
+        # avviso settimanale del foglio annunci
+        self.avviso_foglio()
+
+    # ---------------- avviso settimanale del foglio annunci ----------------
+    def scarica_foglio(self, url):
+        """Export TSV pubblico del foglio (chiunque con il link): niente account né token."""
+        with urllib.request.urlopen(url, timeout=20) as r:
+            return r.read().decode("utf-8")
+
+    def avviso_foglio(self, ora=None):
+        c = self.cfg.r("fogli", "avviso", predefinito={}) or {}
+        if not c.get("attivo") or not c.get("export_tsv"):
+            return
+        ora = ora or datetime.datetime.now()
+        visti = self.db.get("fogli_visti")
+        dovuto = logica.avviso_dovuto(ora, c.get("giorno", "lun"), c.get("ora", "09:00"), self.db.get("fogli_ultimo_avviso"))
+        if visti is not None and (not dovuto or self.in_silenzio()):
+            return
+        if not self.avviso_limitato("fogli_prova", 900):
+            return
+        try:
+            righe = logica.righe_foglio(self.scarica_foglio(c["export_tsv"]))
+        except Exception as e:
+            if self.avviso_limitato("fogli_errore", 6 * 3600):
+                self.regia("Foglio annunci non scaricato: %s. Riprovo più tardi." % e)
+            return
+        chiavi = [logica.chiave_annuncio(r) for r in righe]
+        oggi = ora.date().isoformat()
+        if visti is None:  # prima volta: si memorizza, si avvisa dalla prossima settimana
+            self.db.set("fogli_visti", chiavi)
+            self.db.set("fogli_dal", oggi)
+            self.regia("Foglio annunci: memorizzate %d righe. Avviso nel gruppo ogni %s alle %s, se ci sono almeno %d annunci nuovi." % (
+                len(chiavi), c.get("giorno", "lun"), c.get("ora", "09:00"), c.get("minimo", 3)))
+            return
+        gia = set(visti)
+        nuove = [r for r, k in zip(righe, chiavi) if k not in gia]
+        self.db.set("fogli_ultimo_avviso", oggi)
+        if len(nuove) < c.get("minimo", 3):
+            self.regia("Foglio annunci: %d nuovi questa settimana, sotto il minimo: niente avviso nel gruppo." % len(nuove))
+            return
+        dal = datetime.date.fromisoformat(self.db.get("fogli_dal") or oggi).strftime("%d/%m")
+        elenco = "\n".join("• %s: %s" % (html.escape(r.get("Azienda", "")), html.escape(r.get("Ruolo", "")))
+                           for r in nuove[:c.get("elenco", 5)])
+        altri = len(nuove) - c.get("elenco", 5)
+        if altri > 0:
+            elenco += "\n• e altri %d" % altri
+        self.tg.invia(self.cfg.gruppo_id, self.t("foglio_avviso", n=len(nuove), dal=dal, totale=len(righe), elenco=elenco,
+                                                 link=html.escape(c.get("link", ""))), html=True, silenzioso=True)
+        self.db.set("fogli_visti", chiavi)
+        self.db.set("fogli_dal", oggi)
+        self.registra("avviso_foglio", None, "%d annunci nuovi su %d" % (len(nuove), len(righe)))
 
     # ---------------- smistamento ----------------
     def gestisci(self, up):

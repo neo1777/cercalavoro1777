@@ -73,5 +73,6 @@
     "/banna id · /sbanna id · /fidato id",
     "Stop solo col comando /stop (qui o nel gruppo, solo neo): niente risposte per 24 ore, la moderazione resta. /riprendi per ripartire prima."
   ],
+  "foglio_avviso": "Foglio annunci flutterWork: {n} annunci nuovi dal {dal}, {totale} in tutto.\n{elenco}\n<a href=\"{link}\">Apri il foglio</a> (filtri in alto, sola lettura).",
   "ricevuta": "Ricevuta, {nome}. La sessione la legge al prossimo giro, {quando}, e risponde lì."
 }
