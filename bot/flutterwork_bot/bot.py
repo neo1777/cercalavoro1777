@@ -617,6 +617,9 @@ class Bot:
             self.regia("Regole e testi ricaricati.")
         elif comando == "/aiuto":
             self.regia(self.t("aiuto_regia"))
+        elif comando in ("/regole", "/info", "/privacy", "/risorse", "/comandi", "/fogli"):
+            # in regia i comandi pubblici mostrano l'anteprima di quello che vede il gruppo
+            self.regia(self.testo_fogli() if comando == "/fogli" else self.t(comando[1:]))
 
     def scarta_bozze(self, arg):
         """/scarta 1 4 (anche b1 b4) oppure /scarta tutte: scarta le bozze in attesa e toglie le anteprime."""
