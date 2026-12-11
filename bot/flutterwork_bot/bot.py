@@ -563,7 +563,10 @@ class Bot:
             self.db.campo_utente(uid, "fidato", 1)
             self.tg.cancella(chat, m["message_id"])
             self.registra("fidato", uid, "segnato come fidato da neo", in_regia=True)
-        elif dove != "gruppo":
+        elif dove == "gruppo":
+            # gli altri comandi di neo nel gruppo (/fogli, /comandi, /regole...) valgono come per tutti
+            self.comando_membro(m, m.get("from") or {}, testo)
+        else:
             self.in_regia(m)
 
     # ---------------- regia ----------------
