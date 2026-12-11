@@ -7,6 +7,7 @@
     "• leggo e archivio i messaggi. Una sessione di Claude (un'AI) li rilegge qualche volta al giorno e, quando può aggiungere qualcosa di utile, risponde con le fonti. Lo gestisce neo1777, che ha l'ultima parola.",
     "",
     "Per chiedermi qualcosa: scrivi «bot, …», menzionami o rispondi a un mio messaggio. Ti dico subito quando arriva la risposta: la sessione passa tre volte al giorno.",
+    "Fogli condivisi (annunci e P.IVA): /fogli · i link sono anche nel messaggio fissato in alto.",
     "Regole: /regole · Come funziono e privacy: /privacy · Comandi: /comandi"
   ],
   "regole": [
@@ -32,7 +33,7 @@
     "• In arrivo: un comando per chiedere che i tuoi messaggi non passino all'AI (il bot li leggerà solo per moderare)."
   ],
   "comandi": [
-    "Comandi: /regole · /privacy · /info · /segnala (in risposta a un messaggio sospetto)",
+    "Comandi: /regole · /privacy · /info · /fogli (i fogli condivisi) · /segnala (in risposta a un messaggio sospetto)",
     "Domande al bot: «bot, …», menzione o risposta a un suo messaggio. Massimo 3 all'ora a testa. Rispondo al giro successivo della sessione (tre volte al giorno).",
     "",
     "Cosa chiedere perché la risposta serva davvero:",
@@ -42,6 +43,11 @@
     "• come fare una cosa: «bot, come preparo un colloquio tecnico per un ruolo DevOps?»",
     "Voti a sensazione non li do: il punteggio della scheda è un conto con formula e pesi scritti, che chiunque può rifare. Metodo: https://github.com/neo1777/cercalavoro1777/blob/main/kit/09_Scheda_azienda.md"
   ],
+  "fogli_titolo": "Fogli condivisi del gruppo, in sola lettura:",
+  "fogli_annunci": "• Annunci visti dal gruppo e dalla ricerca di neo1777, con modalità, RAL e note: {link}",
+  "fogli_piva": "• P.IVA e freelance: chi lavora in proprio e informazioni su bandi e regimi: {link}",
+  "fogli_coda": "Il lunedì mattina il bot avvisa qui se nel foglio annunci ci sono novità.",
+  "fogli_mancano": "I fogli condivisi non sono ancora configurati: chiedi a neo1777.",
   "risorse": [
     "Risorse: guida e kit per cercare lavoro con un assistente AI → https://github.com/neo1777/cercalavoro1777"
   ],

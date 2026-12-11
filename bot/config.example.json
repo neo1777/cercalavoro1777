@@ -9,6 +9,9 @@
     "orari": ["11:45", "14:45", "23:15"]
   },
   "fogli": {
+    "_link": "Link pubblici in sola lettura dei fogli condivisi: li mostra il comando /fogli.",
+    "link_annunci": "https://docs.google.com/spreadsheets/d/13NoTLV9Q4f_sBdMgPlt2Q696PRB_l3mgjLRLcj92_-o/edit",
+    "link_piva": "https://docs.google.com/spreadsheets/d/1F7qhaMhLa0i7sNlqmPU87ccSeRdrVFyJzs1HH2CdPto/edit",
     "_nota": "Avviso settimanale nel gruppo con gli annunci nuovi del foglio pubblico. Il bot scarica l'export TSV (chiunque con il link): niente account. La prima volta memorizza le righe e non avvisa.",
     "avviso": {"attivo": false, "giorno": "lun", "ora": "09:00", "minimo": 3, "elenco": 5,
       "export_tsv": "https://docs.google.com/spreadsheets/d/13NoTLV9Q4f_sBdMgPlt2Q696PRB_l3mgjLRLcj92_-o/export?format=tsv&gid=0",
