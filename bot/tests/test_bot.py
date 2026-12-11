@@ -362,5 +362,26 @@ class TestAvvisoFoglio(Base):
         self.assertFalse(any(t.startswith("Foglio annunci") for t in self.tg.testi(GRUPPO)))
 
 
+class TestFogli(Base):
+    def test_comando_fogli(self):
+        self.bot.gestisci(msg(190, 222, "/fogli"))
+        t = [x for x in self.tg.testi(GRUPPO) if x.startswith("Fogli condivisi")]
+        self.assertEqual(len(t), 1)
+        self.assertIn("13NoTLV9Q4f_sBdMgPlt2Q696PRB_l3mgjLRLcj92_-o", t[0])
+        self.assertIn("1F7qhaMhLa0i7sNlqmPU87ccSeRdrVFyJzs1HH2CdPto", t[0])
+        self.bot.gestisci(msg(191, 222, "/fogli"))  # subito dopo: niente doppione
+        self.assertEqual(len([x for x in self.tg.testi(GRUPPO) if x.startswith("Fogli condivisi")]), 1)
+
+    def test_fogli_non_configurati(self):
+        self.bot.cfg.regole["fogli"]["link_annunci"] = ""
+        self.bot.cfg.regole["fogli"]["link_piva"] = ""
+        self.bot.gestisci(msg(192, 222, "/fogli"))
+        self.assertTrue(any("non sono ancora configurati" in x for x in self.tg.testi(GRUPPO)))
+
+    def test_benvenuto_cita_fogli(self):
+        self.assertIn("/fogli", self.bot.t("benvenuto", nome="X"))
+        self.assertIn("/fogli", self.bot.t("comandi"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -63,6 +63,7 @@ Prima bastava una frase con «bot» e una parola come «stop» o «zitto». È s
 | Dove | Comando | Cosa fa |
 | --- | --- | --- |
 | gruppo | `/regole` `/privacy` `/info` `/comandi` | testi fissi |
+| gruppo | `/fogli` | i link ai fogli condivisi (annunci, P.IVA), presi da `config.json` → `fogli.link_annunci` e `fogli.link_piva`; citato anche nel benvenuto |
 | gruppo | `/segnala` (in risposta) | manda il messaggio a neo e cancella il comando |
 | gruppo (neo) | `/stop`, `/riprendi` | ferma o fa ripartire le risposte; il comando viene cancellato |
 | regia (neo) | `/digest`, `/digest 700` | riepilogo dei messaggi nuovi, oppure da un id |

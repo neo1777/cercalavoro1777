@@ -513,6 +513,9 @@ class Bot:
         if c in ("/regole", "/info", "/privacy", "/risorse", "/comandi"):
             if self.avviso_limitato("%s:%s" % (u.get("id"), c), 120):
                 self.tg.invia(g, self.t(c[1:]), reply_to=m["message_id"], silenzioso=True)
+        elif c == "/fogli":
+            if self.avviso_limitato("%s:%s" % (u.get("id"), c), 120):
+                self.tg.invia(g, self.testo_fogli(), reply_to=m["message_id"], silenzioso=True)
         elif c == "/segnala" and m.get("reply_to_message"):
             r = m["reply_to_message"]
             self.regia("Segnalazione di %s sul messaggio #%s di %s:\n«%s»" % (
@@ -524,6 +527,17 @@ class Bot:
             self.tg.invia(g, self.t("optout_si" if vale else "optout_no", nome=self.nome(u)),
                           reply_to=m["message_id"], silenzioso=True)
             self.registra("optout" if vale else "optin", u["id"], self.nome(u))
+
+    def testo_fogli(self):
+        """I link ai fogli condivisi stanno in config.json (fogli.link_annunci, fogli.link_piva): si cambiano senza toccare il codice."""
+        righe = []
+        for chiave, testo in (("link_annunci", "fogli_annunci"), ("link_piva", "fogli_piva")):
+            link = self.cfg.r("fogli", chiave, predefinito="")
+            if link:
+                righe.append(self.t(testo, link=link))
+        if not righe:
+            return self.t("fogli_mancano")
+        return "\n".join([self.t("fogli_titolo")] + righe + [self.t("fogli_coda")])
 
     # ---------------- comandi di neo (gruppo, privato) ----------------
     def comando_owner(self, m, dove):
