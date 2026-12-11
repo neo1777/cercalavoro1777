@@ -395,5 +395,21 @@ class TestComandiNeoNelGruppo(Base):
         self.assertTrue(self.bot.in_silenzio())
 
 
+class TestAnteprimaInRegia(Base):
+    def test_comandi_pubblici_in_regia(self):
+        self.bot.gestisci(msg(200, NEO, "/comandi@flutterWorkAssistenteBot", chat=REGIA))
+        self.bot.gestisci(msg(201, NEO, "/fogli", chat=REGIA))
+        self.bot.gestisci(msg(202, NEO, "/regole", chat=REGIA))
+        t = self.tg.testi(REGIA)
+        self.assertTrue(any(x.startswith("Comandi:") for x in t))
+        self.assertTrue(any(x.startswith("Fogli condivisi") for x in t))
+        self.assertTrue(any(x.startswith("Regole di flutterWork") for x in t))
+        self.assertFalse(self.tg.testi(GRUPPO))  # nel gruppo non arriva niente
+
+    def test_altri_in_regia_ignorati(self):
+        self.bot.gestisci(msg(203, 222, "/comandi", chat=REGIA))
+        self.assertFalse(self.tg.testi(REGIA))
+
+
 if __name__ == "__main__":
     unittest.main()
