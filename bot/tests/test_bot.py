@@ -383,5 +383,17 @@ class TestFogli(Base):
         self.assertIn("/fogli", self.bot.t("comandi"))
 
 
+class TestComandiNeoNelGruppo(Base):
+    def test_neo_riceve_i_comandi_pubblici(self):
+        self.bot.gestisci(msg(195, NEO, "/fogli"))
+        self.assertTrue(any(x.startswith("Fogli condivisi") for x in self.tg.testi(GRUPPO)))
+        self.bot.gestisci(msg(196, NEO, "/comandi"))
+        self.assertTrue(any(x.startswith("Comandi:") for x in self.tg.testi(GRUPPO)))
+
+    def test_stop_di_neo_resta_suo(self):
+        self.bot.gestisci(msg(197, NEO, "/stop"))
+        self.assertTrue(self.bot.in_silenzio())
+
+
 if __name__ == "__main__":
     unittest.main()
