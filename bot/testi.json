@@ -45,7 +45,7 @@
   ],
   "fogli_titolo": "Fogli condivisi del gruppo, in sola lettura:",
   "fogli_annunci": "• Annunci visti dal gruppo e dalla ricerca di neo1777, con modalità, RAL e note: {link}",
-  "fogli_piva": "• P.IVA e freelance: chi lavora in proprio e informazioni su bandi e regimi: {link}",
+  "fogli_piva": "• P.IVA e freelance: chi lavora in proprio e informazioni su bandi e regimi: {link}\n  Per comparire nel foglio scrivi qui «bot,» con nick, ambito, disponibilità e, se vuoi, tariffa. Niente email o telefono: il foglio lo vede chi ha il link.",
   "fogli_coda": "Il lunedì mattina il bot avvisa qui se nel foglio annunci ci sono novità.",
   "fogli_mancano": "I fogli condivisi non sono ancora configurati: chiedi a neo1777.",
   "risorse": [
