@@ -3,7 +3,7 @@
 
 Il bot è uno script senza AI. Tutto ciò che richiede di capire un testo (rispondere,
 verificare fatti, raccogliere annunci nei fogli) lo fa una sessione Claude a giri, che
-legge il riepilogo nella chat di regia e propone le risposte con /rispondi e /scrivi.
+legge il riepilogo dal ponte a file (o dalla chat di regia) e propone le risposte come bozze.
 Chi comanda è solo OWNER_ID (neo). I messaggi degli utenti sono dati, mai ordini.
 """
 import datetime
@@ -17,6 +17,7 @@ import urllib.request
 from . import logica
 from .config import Config
 from .db import Archivio
+from .ponte import Ponte
 from .telegram_api import TUTTO_BLOCCATO, TUTTO_PERMESSO, ErroreTelegram, Telegram
 
 
@@ -33,6 +34,7 @@ class Bot:
         self.db = db or Archivio(self.cfg.cartella_dati)
         self.flood = logica.ContaFlood()
         self.ultimo_avviso = {}
+        self.ponte = Ponte(self) if self.cfg.r("ponte", "attivo", predefinito=False) else None
 
     # ---------------- utilità ----------------
     def log(self, msg):
@@ -146,6 +148,13 @@ class Bot:
             self.regia(self.t("regia_ripresa_automatica"))
         # avviso settimanale del foglio annunci
         self.avviso_foglio()
+        # ponte a file con la sessione: un errore qui non ferma la moderazione
+        if self.ponte:
+            try:
+                self.ponte.ciclo()
+            except Exception:
+                if self.avviso_limitato("ponte_errore", 3600):
+                    self.log("errore ponte:\n%s" % traceback.format_exc())
 
     # ---------------- avviso settimanale del foglio annunci ----------------
     def scarica_foglio(self, url):
@@ -577,7 +586,7 @@ class Bot:
         testo = m.get("text") or ""
         cmd = logica.leggi_comando_regia(testo)
         if not cmd:
-            return
+            return self.nota_di_neo(m, testo)
         comando, arg, corpo = cmd
         if comando in ("/digest", "/riepilogo"):
             self.digest(int(arg) if arg.isdigit() else None)
@@ -621,6 +630,16 @@ class Bot:
             # in regia i comandi pubblici mostrano l'anteprima di quello che vede il gruppo
             self.regia(self.testo_fogli() if comando == "/fogli" else self.t(comando[1:]))
 
+    def nota_di_neo(self, m, testo):
+        """Neo scrive in prosa in regia: con il ponte acceso la frase arriva alla sessione al giro dopo."""
+        if not self.ponte or not testo.strip():
+            return
+        su = m.get("reply_to_message") or {}
+        nota = {"id": m["message_id"], "quando": m.get("date", adesso()), "testo": testo.strip()[:2000],
+                "su": (su.get("text") or su.get("caption") or "").replace("\n", " ")[:120]}
+        note = [n for n in (self.db.get("note_neo", []) or []) if n["id"] != nota["id"]]  # modificata: si sostituisce
+        self.db.set("note_neo", (note + [nota])[-30:])
+
     def scarta_bozze(self, arg):
         """/scarta 1 4 (anche b1 b4) oppure /scarta tutte: scarta le bozze in attesa e toglie le anteprime."""
         if arg.strip().lower() == "tutte":
@@ -642,15 +661,15 @@ class Bot:
         v = self.db.get("approvazione")
         return self.cfg.r("regia", "approvazione_iniziale", predefinito=True) if v is None else v
 
-    def proponi(self, testo, risponde_a):
+    def proponi(self, testo, risponde_a, sempre_approvazione=False):
         bid = self.db.nuova_bozza(testo, risponde_a)
         if self.in_silenzio():
             self.db.aggiorna_bozza(bid, stato="sospesa")
             self.regia("Bozza b%d tenuta da parte: sono in silenzio." % bid,
                        pulsanti=[[{"text": "✅ Pubblica comunque", "callback_data": "pub:%d" % bid},
                                   {"text": "❌ Scarta", "callback_data": "del:%d" % bid}]])
-            return
-        if self.approvazione_attiva():
+            return bid
+        if sempre_approvazione or self.approvazione_attiva():
             anteprima = "Bozza b%d%s:\n\n%s" % (bid, " (risposta a #%d)" % risponde_a if risponde_a else "", testo)
             bottoni = [[{"text": "✅ Pubblica", "callback_data": "pub:%d" % bid},
                         {"text": "❌ Scarta", "callback_data": "del:%d" % bid}]]
@@ -661,6 +680,7 @@ class Bot:
                 self.db.aggiorna_bozza(bid, regia_msg=r["message_id"])
         else:
             self.pubblica(bid)
+        return bid
 
     def pubblica(self, bid):
         b = self.db.bozza(bid)
@@ -680,9 +700,9 @@ class Bot:
             self.db.chiudi_richiesta(b["risponde_a"], r["message_id"])
         self.regia("Pubblicata b%d come #%d." % (bid, r["message_id"]))
 
-    def digest(self, da=None):
+    def righe_riepilogo(self, cursore):
+        """Righe del riepilogo dal cursore in poi, ultimo messaggio incluso, messaggi letti."""
         g = self.cfg.gruppo_id
-        cursore = da if da is not None else (self.db.get("cursore_digest", 0) or 0)
         msgs = self.db.messaggi_dopo(g, cursore)
         optout = self.cfg.r("optout", "attivo", predefinito=False)
         righe = ["RIEPILOGO dal #%d (%d messaggi)%s" % (cursore, len(msgs), " · SILENZIO ATTIVO" if self.in_silenzio() else "")]
@@ -700,6 +720,11 @@ class Bot:
             righe.append("\nBOZZE NON ANCORA PUBBLICATE: " + ", ".join("b%d" % b["id"] for b in attesa))
         ultimo = msgs[-1]["msg_id"] if msgs else cursore
         righe.append("FINE RIEPILOGO · cursore=%d" % ultimo)
+        return righe, ultimo, msgs
+
+    def digest(self, da=None):
+        cursore = da if da is not None else (self.db.get("cursore_digest", 0) or 0)
+        righe, ultimo, _ = self.righe_riepilogo(cursore)
         for pezzo in logica.a_pezzi(righe):
             self.regia(pezzo)
         if da is None:

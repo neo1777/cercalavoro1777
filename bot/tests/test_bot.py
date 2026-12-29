@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Test senza rete: un finto Telegram registra le chiamate. Si lanciano con
 python -m unittest discover -s tests   (dalla cartella bot/)"""
+import json
 import os
 import sys
 import tempfile
@@ -410,6 +411,120 @@ class TestAnteprimaInRegia(Base):
     def test_altri_in_regia_ignorati(self):
         self.bot.gestisci(msg(203, 222, "/comandi", chat=REGIA))
         self.assertFalse(self.tg.testi(REGIA))
+
+
+class TestPonte(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.tg = FintoTelegram()
+        cfg = FintaConfig(self.dir)
+        cfg.regole["ponte"] = {"attivo": True}
+        cfg.regole["fogli"]["avviso"]["attivo"] = False
+        self.bot = Bot(cfg=cfg, tg=self.tg, db=Archivio(self.dir))
+        self.bot.db.aggiorna_utente(222, "@u222", "u222", entrato=int(time.time()) - 30 * 86400)
+        self.base = os.path.join(self.dir, "ponte")
+
+    def stato(self):
+        self.bot.compiti_periodici()
+        with open(os.path.join(self.base, "stato.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def riepilogo(self):
+        with open(os.path.join(self.base, "riepilogo.txt"), encoding="utf-8") as f:
+            return f.read()
+
+    def manda(self, contenuto, nome="giro.json", eta=10):
+        p = os.path.join(self.base, "entrata", nome)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(contenuto if isinstance(contenuto, str) else json.dumps({"azioni": contenuto}))
+        t = time.time() - eta
+        os.utime(p, (t, t))
+        self.bot.compiti_periodici()
+
+    def conta(self, cartella):
+        return len([x for x in os.listdir(os.path.join(self.base, cartella)) if not x.endswith(".esito")])
+
+    def test_spento_se_non_configurato(self):
+        d = tempfile.mkdtemp()
+        b = Bot(cfg=FintaConfig(d), tg=self.tg, db=Archivio(d))
+        b.compiti_periodici()
+        self.assertFalse(os.path.exists(os.path.join(d, "ponte")))
+
+    def test_stato_e_riepilogo_senza_spostare_il_cursore(self):
+        self.assertFalse(self.stato()["da_fare"])
+        self.bot.gestisci(msg(300, 222, "qualcuno conosce Acme?"))
+        s = self.stato()
+        self.assertTrue(s["da_fare"])
+        self.assertEqual((s["messaggi_nuovi"], s["cursore"], s["cursore_nuovo"]), (1, 0, 300))
+        self.assertIn("qualcuno conosce Acme?", self.riepilogo())
+        self.assertTrue(self.riepilogo().rstrip().endswith("cursore=300"))
+        self.assertFalse(self.tg.testi(REGIA))  # la regia resta pulita
+
+    def test_giro_completo(self):
+        self.bot.gestisci(msg(301, 222, "bot, che cos'è il CCNL?"))
+        self.manda([{"tipo": "rispondi", "a": 301, "testo": "È il <b>contratto</b> nazionale."},
+                    {"tipo": "nota", "testo": "Giro 14:45: 1 messaggio, 1 bozza"},
+                    {"tipo": "letto", "cursore": 301}])
+        self.assertTrue(any(x.startswith("Bozza b1 (risposta a #301)") for x in self.tg.testi(REGIA)))
+        self.assertTrue(any(x.startswith("Giro 14:45") for x in self.tg.testi(REGIA)))
+        self.assertFalse(any("contratto" in x for x in self.tg.testi(GRUPPO)))
+        s = self.stato()
+        self.assertEqual((s["cursore"], s["messaggi_nuovi"], s["bozze_in_attesa"]), (301, 0, 1))
+        self.assertEqual((self.conta("entrata"), self.conta("fatti"), self.conta("errori")), (0, 1, 0))
+        # neo pubblica: la richiesta si chiude e il messaggio del bot non conta come lavoro da fare
+        self.bot.pulsante({"id": "1", "from": {"id": NEO}, "data": "pub:1", "message": {"message_id": 1}})
+        self.assertFalse(self.stato()["da_fare"])
+
+    def test_mai_pubblicazione_diretta(self):
+        self.bot.db.set("approvazione", False)
+        self.manda([{"tipo": "scrivi", "testo": "ciao a tutti"}])
+        self.assertFalse(self.tg.testi(GRUPPO))
+        self.assertEqual(self.bot.db.bozza(1)["stato"], "attesa")
+
+    def test_durante_il_silenzio_la_bozza_resta_da_parte(self):
+        self.bot.metti_silenzio()
+        self.manda([{"tipo": "scrivi", "testo": "ciao"}])
+        self.assertEqual(self.bot.db.bozza(1)["stato"], "sospesa")
+        self.assertTrue(self.stato()["in_silenzio"])
+
+    def test_tutto_o_niente(self):
+        self.manda([{"tipo": "scrivi", "testo": "buona"}, {"tipo": "banna", "id": 222}])
+        self.assertIsNone(self.bot.db.bozza(1))
+        self.assertEqual((self.conta("fatti"), self.conta("errori")), (0, 1))
+
+    def test_file_rifiutati(self):
+        casi = ["non è json", "[]", '{"azioni": []}', '{"azioni": [{"tipo": ["scrivi"]}]}',
+                [{"tipo": "scrivi", "testo": "  "}], [{"tipo": "scrivi", "testo": "x" * 3501}],
+                [{"tipo": "rispondi", "a": 9999, "testo": "x"}], [{"tipo": "rispondi", "a": True, "testo": "x"}],
+                [{"tipo": "chiudi", "richiesta": 9999}], [{"tipo": "letto", "cursore": 9999}],
+                [{"tipo": "scrivi", "testo": "x"}] * 13, " " * 70000]
+        for i, c in enumerate(casi):
+            self.manda(c, "f%d.json" % i)
+            self.assertEqual(self.conta("errori"), i + 1, c)
+        self.assertIsNone(self.bot.db.bozza(1))
+        self.assertFalse(self.tg.testi(GRUPPO))
+
+    def test_file_appena_scritto_e_file_estranei(self):
+        self.manda([{"tipo": "scrivi", "testo": "x"}], eta=0)
+        self.manda([{"tipo": "scrivi", "testo": "x"}], nome="giro.json.tmp")
+        self.assertIsNone(self.bot.db.bozza(1))
+        self.assertEqual(self.conta("entrata"), 2)
+
+    def test_note_di_neo(self):
+        self.bot.gestisci(msg(400, NEO, "su questo tema non intervenire", chat=REGIA))
+        self.bot.gestisci(msg(401, 222, "nota di un altro", chat=REGIA))
+        s = self.stato()
+        self.assertEqual((s["note_neo"], s["ultima_nota"], s["da_fare"]), (1, 400, True))
+        self.assertIn("n400 su questo tema non intervenire", self.riepilogo())
+        self.assertNotIn("nota di un altro", self.riepilogo())
+        self.manda([{"tipo": "letto", "cursore": 0, "nota": 400}])
+        self.assertFalse(self.stato()["da_fare"])
+
+    def test_errore_del_ponte_non_ferma_il_bot(self):
+        def rotto():
+            raise OSError("disco")
+        self.bot.ponte.ciclo = rotto
+        self.bot.compiti_periodici()
 
 
 if __name__ == "__main__":
