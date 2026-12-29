@@ -11,11 +11,15 @@ gruppo flutterWork ──► bot (script, sempre acceso) ──► archivio SQLi
                           │  moderazione automatica
                           ▼
                   chat di «regia» (privata: neo + bot)
-                          ▲  riepilogo dei messaggi nuovi
-                          │  /rispondi, /scrivi  → bozze
-                  sessione Claude, 3 volte al giorno
-                  (browser: Telegram Web e Google Sheets)
+                          ▲  bozze da approvare
+                          │
+                  cartella «ponte» (file sullo stesso PC)
+                          ▲  stato e riepilogo ► sessione
+                          │  azioni proposte   ► bot
+                  sessione Claude, a orari fissi
 ```
+
+Con `ponte.attivo: false` la sessione lavora come prima: apre Telegram Web e usa i comandi in regia.
 
 ## Cosa fa il bot (senza AI)
 
@@ -33,15 +37,45 @@ gruppo flutterWork ──► bot (script, sempre acceso) ──► archivio SQLi
 
 ## Cosa fa la sessione Claude (con AI)
 
-Non c'è nessuna API a pagamento. È una sessione di Claude con un abbonamento personale, che gira a orari fissi (oggi 11:45, 14:45 e 23:15) e usa il browser. Gli orari sono fissi perché l'abbonamento ha una quota settimanale da dividere con altri lavori.
+Non c'è nessuna API a pagamento. È una sessione di Claude con un abbonamento personale, che gira a orari fissi (quelli di `giri.orari`). Legge e scrive file nella cartella `ponte`; il browser le serve solo per verificare le fonti e aggiornare i fogli. Gli orari sono fissi perché l'abbonamento ha una quota settimanale da dividere con altri lavori.
 
-1. Nella chat di regia scrive `/digest` e legge il riepilogo dei messaggi nuovi.
+1. Legge `ponte/stato.json`: se il bot è fermo o non c'è niente da fare, chiude subito. Altrimenti legge `ponte/riepilogo.txt`, che ha lo stesso testo di `/digest`.
 2. Decide dove può aggiungere valore: una domanda rimasta senza risposta, un'informazione sbagliata, una diceria su un'azienda, un dubbio a cui un dato o un prompt possono rispondere. Se non serve intervenire, non interviene.
 3. **Ogni affermazione ha una fonte verificata in quel giro**, con il link scritto nel messaggio. Niente a memoria.
-4. Propone la risposta con `/rispondi <id>`. Nelle prime settimane neo la approva con un pulsante prima che esca.
+4. Propone la risposta con un file in `ponte/entrata/`. Diventa una bozza in regia, e la pubblica neo con un pulsante.
 5. Raccoglie gli annunci postati nel foglio condiviso e le informazioni sulla partita IVA nel secondo foglio.
 6. Tiene una memoria del gruppo: fatti verificati, domande frequenti, correzioni ricevute. Così non ripete gli errori e non risponde due volte alla stessa cosa.
 7. Accetta le critiche: se qualcuno la smentisce con una fonte, lo riconosce. Se la fonte non c'è, risponde con i fatti, una volta.
+
+## Il ponte a file
+
+Serve a non tenere aperto Telegram Web: la sessione consuma meno, non ha bisogno dell'account di neo e non vede mai il token. Si accende con `"ponte": {"attivo": true}` in `config.json`.
+
+| In `DATI_DIR/ponte/` | Chi scrive | Cosa contiene |
+| --- | --- | --- |
+| `stato.json` | bot, a ogni ciclo (circa 25 secondi) | `aggiornato` (se è vecchio di minuti, il bot è fermo), `da_fare`, quanti messaggi, richieste, note e bozze, `cursore_nuovo` |
+| `riepilogo.txt` | bot | messaggi nuovi, richieste, link di annunci, note di neo. Non sposta il cursore |
+| `entrata/*.json` | sessione | le azioni proposte |
+| `fatti/`, `errori/` | bot | i file letti, con accanto un `.esito` |
+
+Un file di azioni:
+
+```json
+{"azioni": [
+  {"tipo": "rispondi", "a": 712, "testo": "Testo in HTML di Telegram, <a href=\"https://…\">fonte</a>"},
+  {"tipo": "scrivi", "testo": "Messaggio nuovo"},
+  {"tipo": "chiudi", "richiesta": 715},
+  {"tipo": "nota", "testo": "Giro 14:45: 12 messaggi letti, 1 bozza"},
+  {"tipo": "letto", "cursore": 730, "nota": 88}
+]}
+```
+
+- **Niente esce dal ponte senza neo.** `rispondi` e `scrivi` creano bozze da approvare con il pulsante, anche con `/approvazione off`. Bannare, fermare il bot o cambiare regole dal ponte non si può.
+- **Tutto o niente.** Se una sola azione non è valida, il file finisce in `errori/` e non se ne esegue nessuna. Massimo 12 azioni, 3500 caratteri a testo, 64 KB.
+- **Il cursore lo sposta solo `letto`.** Se la sessione si interrompe, al giro dopo ritrova gli stessi messaggi.
+- **Bot fermo.** La sessione lo capisce da `aggiornato` e chiude senza insistere.
+- **Scrittura.** Si scrive `nome.json.tmp` e si rinomina in `nome.json`, così il bot non legge file a metà.
+- **Note di neo.** Quello che neo scrive in prosa in regia, anche rispondendo a una bozza, arriva alla sessione nel riepilogo. `letto` con `nota` le segna come viste.
 
 ## Chi comanda
 
@@ -66,10 +100,11 @@ Prima bastava una frase con «bot» e una parola come «stop» o «zitto». È s
 | gruppo | `/fogli` | i link ai fogli condivisi (annunci, P.IVA), presi da `config.json` → `fogli.link_annunci` e `fogli.link_piva`, con la riga su come comparire nel foglio P.IVA (messaggio «bot,» con nick, ambito, disponibilità, tariffa facoltativa); citato anche nel benvenuto |
 | gruppo | `/segnala` (in risposta) | manda il messaggio a neo e cancella il comando |
 | gruppo (neo) | `/stop`, `/riprendi` | ferma o fa ripartire le risposte; il comando viene cancellato |
-| regia (neo) | `/digest`, `/digest 700` | riepilogo dei messaggi nuovi, oppure da un id |
+| regia (neo) | `/digest`, `/digest 700` | riepilogo dei messaggi nuovi, oppure da un id. Con il ponte acceso non li segna come letti: quello lo fa solo la sessione |
 | regia (neo) | `/rispondi 712` + a capo + testo | bozza in risposta al messaggio 712 |
 | regia (neo) | `/scrivi` + a capo + testo | bozza come messaggio nuovo |
 | regia (neo) | `/chiudi 712 [id risposta]` | chiude una richiesta |
+| regia (neo) | testo in prosa | con il ponte acceso arriva alla sessione al giro dopo |
 | regia (neo) | `/scarta 1 4`, `/scarta tutte` | scarta bozze e toglie le anteprime |
 | regia (neo) | `/stato`, `/approvazione on\|off`, `/stop`, `/riprendi`, `/ricarica`, `/aiuto` | controllo |
 | regia (neo) | `/banna id`, `/sbanna id`, `/fidato id` | moderazione manuale |
@@ -88,6 +123,12 @@ cp config.example.json config.json
 docker compose up -d --build
 docker compose logs -f
 ```
+
+In `config.json` si accendono il ponte con la sessione (`ponte.attivo`) e l'avviso settimanale (`fogli.avviso.attivo`): nell'esempio sono spenti.
+
+Dopo una modifica al codice, a `.env` o a `testi.json` il bot va ricostruito: su Windows basta `aggiorna_bot.ps1`. Per `config.json` basta `/ricarica` in regia; per accendere o spegnere il ponte serve un riavvio.
+
+Telegram conserva i messaggi per un bot spento al massimo 24 ore: quelli più vecchi non entrano nell'archivio. Per spostare il bot su un altro PC si copiano `.env`, `config.json` e la cartella dei dati, e si corregge `DATI_HOST`. Mai due bot accesi con lo stesso token.
 
 Senza Docker basta Python 3.10 o superiore: si esportano le variabili di `.env` e si lancia `python -m flutterwork_bot`.
 
@@ -110,4 +151,5 @@ I test usano un finto Telegram: niente rete, niente token.
 - **Segreti.** Il token e gli id stanno in `.env` (escluso da git e dall'immagine Docker), oppure come Docker secret con `BOT_TOKEN_FILE`.
 - **Archivio.** `dati/` è escluso da git.
 - **Container.** Gira in sola lettura, con un utente senza privilegi e senza nuove capability.
+- **Ponte.** Chi può scrivere in `DATI_DIR/ponte/entrata/` può proporre bozze, non pubblicarle. La cartella è la stessa dell'archivio: va protetta allo stesso modo.
 - **Contenuti.** Il bot non esegue mai i contenuti dei messaggi e non apre i link.

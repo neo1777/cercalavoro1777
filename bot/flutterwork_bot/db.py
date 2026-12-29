@@ -73,6 +73,12 @@ class Archivio:
             "SELECT m.*, COALESCE(u.optout,0) AS optout FROM messaggi m LEFT JOIN utenti u ON u.uid=m.uid"
             " WHERE m.chat_id=? AND m.msg_id>? ORDER BY m.msg_id LIMIT ?", (chat_id, msg_id, limite)).fetchall()
 
+    def messaggio(self, chat_id, msg_id):
+        return self.con.execute("SELECT * FROM messaggi WHERE chat_id=? AND msg_id=?", (chat_id, msg_id)).fetchone()
+
+    def ultimo_messaggio(self, chat_id):
+        return self.con.execute("SELECT COALESCE(MAX(msg_id),0) AS n FROM messaggi WHERE chat_id=?", (chat_id,)).fetchone()["n"]
+
     # ---- utenti ----
     def utente(self, uid):
         return self.con.execute("SELECT * FROM utenti WHERE uid=?", (uid,)).fetchone()

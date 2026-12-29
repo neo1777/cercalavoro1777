@@ -17,6 +17,10 @@
       "export_tsv": "https://docs.google.com/spreadsheets/d/13NoTLV9Q4f_sBdMgPlt2Q696PRB_l3mgjLRLcj92_-o/export?format=tsv&gid=0",
       "link": "https://docs.google.com/spreadsheets/d/13NoTLV9Q4f_sBdMgPlt2Q696PRB_l3mgjLRLcj92_-o/edit"}
   },
+  "ponte": {
+    "_nota": "Scambio di file con la sessione Claude in DATI_DIR/ponte (vedi README). Le bozze passano sempre dall'approvazione di neo.",
+    "attivo": false
+  },
   "regia": {
     "approvazione_iniziale": true,
     "registro_azioni": true
