@@ -1,7 +1,7 @@
 # Kit ricerca lavoro con Claude — da copiare e adattare
 
 Di neo1777 — github.com/neo1777 · neo1777.netlify.app
-Versione del 28/11/2026. Ripulito dai miei dati: dove trovi `<...>` metti i tuoi.
+Versione del 29/12/2026. Ripulito dai miei dati: dove trovi `<...>` metti i tuoi.
 
 ## Cosa serve
 - Abbonamento Claude (basta il piano da 20 €/mese) e l'app **Claude desktop** con la modalità **Cowork**.
@@ -29,6 +29,12 @@ Versione del 28/11/2026. Ripulito dai miei dati: dove trovi `<...>` metti i tuoi
 3. **10 min — prima sessione Cowork.** Apri Cowork sulla cartella e scrivi: «Leggi STATO.md e il tracker. Fammi le domande che ti servono per completare la sezione 1 e il paragrafo fisso». Rispondi.
 4. **15 min — routine.** In Cowork chiedi: «Crea un'attività programmata con questo prompt, ogni lunedì alle 8:30» incollando `03_…` adattato. Poi `04_…` (mar-ven 12:30) e `05_…` (mar e ven 9:00).
 5. **10 min — accessi.** Nel browser di Claude fai il login a Gmail e LinkedIn (le password le metti tu). Verifica quale indice Gmail (`u/0`, `u/1`…) corrisponde a quale account e scrivilo in STATO sezione 2.
+
+## Quando cresce (dopo qualche settimana)
+Tre cose che a me sono servite dopo quattro mesi, a dicembre 2026:
+- **Le regole delle routine in un file, non nel prompt.** Metti in `Routine/` un file con le regole comuni e uno per routine; il prompt dell'attività programmata dice solo di leggerli ed eseguirli. Così cambi una regola in un punto solo e non devi rifare le attività. Le mie tre avevano le stesse regole copiate tre volte, e una rimasta vecchia ha fatto saltare il controllo di una casella di posta.
+- **`STATO.md` corto.** Lo legge ogni sessione, quindi ogni riga costa quota. Il mio era arrivato a 434 KB; tenendo solo ciò che vale oggi e spostando il diario vecchio in `Archivio/` è sceso a 16 KB, senza cancellare niente.
+- **La ricerca leggera non serve tutti i giorni.** 38 giri leggeri mi hanno portato circa 14 candidature, 15 settimanali circa 24. Ora la leggera gira due volte a settimana invece di quattro. Prova e misura con i tuoi numeri.
 
 ## Regole d'oro
 - Ogni invio passa da un tuo sì in chat. Captcha, consensi, password: sempre tu.

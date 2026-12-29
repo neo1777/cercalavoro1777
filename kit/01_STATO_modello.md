@@ -62,6 +62,7 @@
 Le versioni su misura partono dall'ultimo commit di quel repository e cambiano poco: titolo, profilo, ordine delle competenze e dei punti. Mai fatti nuovi.
 
 ## 6. Diario — un riquadro datato per ogni giornata, il più recente in cima
+> Massimo una dozzina di righe a riquadro: il dettaglio sta nei report. I riquadri più vecchi di due settimane si spostano in `Archivio/STATO_storico.md` (prima si copiano, si rilegge la copia, poi si tolgono); quello che è ancora aperto resta qui.
 > ### <GG/MM/AAAA> — <chi: sessione o routine>
 > - <cosa è successo, cosa è cambiato nel tracker, scadenze>
 

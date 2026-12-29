@@ -73,6 +73,7 @@ Un file di azioni:
 - **Niente esce dal ponte senza neo.** `rispondi` e `scrivi` creano bozze da approvare con il pulsante, anche con `/approvazione off`. Bannare, fermare il bot o cambiare regole dal ponte non si può.
 - **Tutto o niente.** Se una sola azione non è valida, il file finisce in `errori/` e non se ne esegue nessuna. Massimo 12 azioni, 3500 caratteri a testo, 64 KB.
 - **Il cursore lo sposta solo `letto`.** Se la sessione si interrompe, al giro dopo ritrova gli stessi messaggi.
+- **Bot fermo.** La sessione lo capisce da `aggiornato` e chiude senza insistere.
 - **Scrittura.** Si scrive `nome.json.tmp` e si rinomina in `nome.json`, così il bot non legge file a metà.
 - **Note di neo.** Quello che neo scrive in prosa in regia, anche rispondendo a una bozza, arriva alla sessione nel riepilogo. `letto` con `nota` le segna come viste.
 
@@ -99,10 +100,11 @@ Prima bastava una frase con «bot» e una parola come «stop» o «zitto». È s
 | gruppo | `/fogli` | i link ai fogli condivisi (annunci, P.IVA), presi da `config.json` → `fogli.link_annunci` e `fogli.link_piva`, con la riga su come comparire nel foglio P.IVA (messaggio «bot,» con nick, ambito, disponibilità, tariffa facoltativa); citato anche nel benvenuto |
 | gruppo | `/segnala` (in risposta) | manda il messaggio a neo e cancella il comando |
 | gruppo (neo) | `/stop`, `/riprendi` | ferma o fa ripartire le risposte; il comando viene cancellato |
-| regia (neo) | `/digest`, `/digest 700` | riepilogo dei messaggi nuovi, oppure da un id |
+| regia (neo) | `/digest`, `/digest 700` | riepilogo dei messaggi nuovi, oppure da un id. Con il ponte acceso non li segna come letti: quello lo fa solo la sessione |
 | regia (neo) | `/rispondi 712` + a capo + testo | bozza in risposta al messaggio 712 |
 | regia (neo) | `/scrivi` + a capo + testo | bozza come messaggio nuovo |
 | regia (neo) | `/chiudi 712 [id risposta]` | chiude una richiesta |
+| regia (neo) | testo in prosa | con il ponte acceso arriva alla sessione al giro dopo |
 | regia (neo) | `/scarta 1 4`, `/scarta tutte` | scarta bozze e toglie le anteprime |
 | regia (neo) | `/stato`, `/approvazione on\|off`, `/stop`, `/riprendi`, `/ricarica`, `/aiuto` | controllo |
 | regia (neo) | `/banna id`, `/sbanna id`, `/fidato id` | moderazione manuale |
@@ -121,6 +123,12 @@ cp config.example.json config.json
 docker compose up -d --build
 docker compose logs -f
 ```
+
+In `config.json` si accendono il ponte con la sessione (`ponte.attivo`) e l'avviso settimanale (`fogli.avviso.attivo`): nell'esempio sono spenti.
+
+Dopo una modifica al codice, a `.env` o a `testi.json` il bot va ricostruito: su Windows basta `aggiorna_bot.ps1`. Per `config.json` basta `/ricarica` in regia; per accendere o spegnere il ponte serve un riavvio.
+
+Telegram conserva i messaggi per un bot spento al massimo 24 ore: quelli più vecchi non entrano nell'archivio. Per spostare il bot su un altro PC si copiano `.env`, `config.json` e la cartella dei dati, e si corregge `DATI_HOST`. Mai due bot accesi con lo stesso token.
 
 Senza Docker basta Python 3.10 o superiore: si esportano le variabili di `.env` e si lancia `python -m flutterwork_bot`.
 

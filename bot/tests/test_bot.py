@@ -520,6 +520,12 @@ class TestPonte(unittest.TestCase):
         self.manda([{"tipo": "letto", "cursore": 0, "nota": 400}])
         self.assertFalse(self.stato()["da_fare"])
 
+    def test_digest_di_neo_non_toglie_messaggi_alla_sessione(self):
+        self.bot.gestisci(msg(410, 222, "un dubbio sul contratto"))
+        self.bot.gestisci(msg(411, NEO, "/digest", chat=REGIA))
+        self.assertTrue(any("un dubbio sul contratto" in x for x in self.tg.testi(REGIA)))
+        self.assertEqual(self.stato()["messaggi_nuovi"], 1)
+
     def test_errore_del_ponte_non_ferma_il_bot(self):
         def rotto():
             raise OSError("disco")

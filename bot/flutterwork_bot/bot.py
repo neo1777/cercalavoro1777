@@ -727,7 +727,7 @@ class Bot:
         righe, ultimo, _ = self.righe_riepilogo(cursore)
         for pezzo in logica.a_pezzi(righe):
             self.regia(pezzo)
-        if da is None:
+        if da is None and not self.ponte:  # con il ponte il cursore è della sessione: guardare non segna come letto
             self.db.set("cursore_digest", ultimo)
 
     def stato(self):

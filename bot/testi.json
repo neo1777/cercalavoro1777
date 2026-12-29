@@ -77,6 +77,7 @@
     "/scarta 1 4 (o /scarta tutte) — scarta bozze e toglie le anteprime",
     "/stato · /approvazione on|off · /stop · /riprendi · /ricarica",
     "/banna id · /sbanna id · /fidato id",
+    "Con il ponte acceso: quello che scrivi qui in prosa, anche rispondendo a una bozza, arriva alla sessione al giro dopo. /digest ti mostra i messaggi senza segnarli come letti.",
     "Stop solo col comando /stop (qui o nel gruppo, solo neo): niente risposte per 24 ore, la moderazione resta. /riprendi per ripartire prima."
   ],
   "foglio_avviso": "Foglio annunci flutterWork: {n} annunci nuovi dal {dal}, {totale} in tutto.\n{elenco}\n<a href=\"{link}\">Apri il foglio</a> (filtri in alto, sola lettura).",
